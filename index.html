@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B5C8E">
 <title>EnginiStatus</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -305,6 +306,93 @@ tbody tr.click td.nm::after{content:"פתח ←";position:absolute;inset-inline-
 tbody tr.click:hover td.nm::after{opacity:1}
 tbody tr.click:hover td.nm{color:var(--brand)}
 a[data-proj]{color:var(--brand);text-decoration:none;border-bottom:1px dotted var(--brand)}
+
+/* mobile */
+.bnav{display:none}
+.mcards{display:flex;flex-direction:column;gap:10px}
+.mc{background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--line);border-radius:10px;padding:11px 13px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.mc:active{background:var(--brand-soft)}
+.mc.lvr-over{border-inline-start-color:var(--lv-over)}.mc.lvr-near{border-inline-start-color:var(--lv-near)}.mc.lvr-mid{border-inline-start-color:var(--lv-mid)}.mc.lvr-ok{border-inline-start-color:var(--lv-ok)}
+.mch{display:flex;align-items:center;gap:8px}
+.mch b{font-size:16px;flex:1;min-width:0}
+.mch .no{width:24px;height:24px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font:600 12px var(--f-num);flex:none;color:var(--ink2)}
+.mch .go{color:var(--brand);font-size:18px}
+.mupd{white-space:pre-line;font-size:14px;line-height:1.55;color:var(--ink);display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.mhb .hb{min-width:0}
+.mex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:0;font-size:12.5px}
+.mex dt{color:var(--ink3)}.mex dd{margin:0}
+.mdates{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;align-items:baseline}
+.msort{display:flex;align-items:center;gap:8px}
+.msort select{flex:1}
+@media (max-width:700px){
+  body{font-size:15px}
+  #app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:sticky;top:0;z-index:20;height:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);box-shadow:0 1px 6px rgba(18,40,58,.06)}
+  .rail .steps,.rail .phase{display:none}
+  .logo{flex-direction:row;padding:4px 10px;gap:8px;border:0;background:transparent}
+  .logo b{font-size:14px}.logo .inf{height:18px;margin:0}.logo .pw{display:none}
+  .rail-foot{margin:0;flex-direction:column;align-items:flex-end;gap:0;font-size:11px}
+  .rail-foot span:nth-child(2){display:none}
+  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -2px 10px rgba(18,40,58,.08)}
+  .bnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;font-size:11px;color:var(--ink2);cursor:pointer;min-height:56px}
+  .bnav button .ic{width:22px;height:22px}
+  .bnav button[aria-current=true]{color:var(--brand);font-weight:600}
+  .bnav button[aria-current=true] .ic{background:var(--brand-soft);border-radius:10px;padding:2px;width:40px;height:26px}
+  main{padding:12px 12px calc(84px + env(safe-area-inset-bottom,0px));gap:12px}
+  h1{font-size:21px}
+  .head{align-items:stretch}.head>div:first-child{width:100%}
+  .head .tools{width:100%}.head .tools .btn{flex:1}
+  input:not([type]),input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{font-size:16px}
+  .filters input[type=search]{width:100%;flex:1 1 100%}
+  .filters.hs,.dfilters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:static}
+  .dfilters .chip,.dfilters select,.filters.hs .chip,.filters.hs select{flex:none}
+  .dfilters .sep{display:none}
+  .panel{padding:12px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi b{font-size:19px}
+  .fig{height:200px}
+  .tw{max-height:none;-webkit-overflow-scrolling:touch}
+  .grid.g3,.grid.g2,.pgrid{grid-template-columns:minmax(0,1fr)}
+  .brow{grid-template-columns:minmax(0,96px) minmax(0,1fr) auto}
+  .hl{font-size:13.5px}
+  /* project page */
+  .crumbs{gap:6px}.crumbs .btn.back{flex:1}
+  .crumbs>span{display:none}
+  .phead{padding:12px 12px 0;border-radius:10px}
+  .phead h1{font-size:22px}
+  .pacts{width:100%}.pacts .btn{flex:1 1 100%;justify-content:center}
+  .pnav .btn{max-width:42%;overflow:hidden;text-overflow:ellipsis}
+  .pnav>.small{display:none}
+  .ptabs button{padding:10px 12px 12px;font-size:14px}
+  .hnums b{font-size:17px}
+  #figHrs{height:320px!important}
+  .strip{gap:3px}.strip .sc span{font-size:9px}
+  .tcard{padding:10px 12px}
+  /* meetings + search */
+  .mlist{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filters #sq{width:100%!important}
+  /* editor */
+  .edbar{gap:8px;padding:8px 0;top:calc(50px + env(safe-area-inset-top,0px))}
+  .edt{width:100%;justify-content:space-between}.edt h1{font-size:18px}
+  .prog{min-width:0;max-width:none;width:100%;order:3}
+  .edbar .tools{width:100%}.edbar .tools .btn{flex:1}.edbar #dirtyT{width:100%}
+  .pc{scroll-margin-top:170px}
+  .pch{padding:8px 10px;flex-wrap:wrap}.pname{font-size:16px!important;min-width:0}
+  .pch .act{margin-inline-start:auto}
+  .pcm{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 10px 0}
+  .pcu{padding:8px 10px}
+  .pcf{padding:8px 10px 10px}.pcf .hrs{width:100%}.pcf .hrs .fld{flex:1}.pcf .hrs input{width:100%}
+  .pcf .hbw{min-width:0;width:100%}
+  .pcf [data-next]{width:100%}
+  .modal{padding:0;align-items:end}.modal>div{width:100%!important;max-height:92vh;border-radius:14px 14px 0 0}
+  .colrow{grid-template-columns:24px minmax(0,1fr) auto}.colrow>.small{display:none}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:92vw}
+  .tip{max-width:240px}
+  .dhint{display:none}
+  .strip .sc span{visibility:hidden}.strip .sc:nth-child(3n+1) span{visibility:visible}
+  .heat td.nm{max-width:130px;white-space:normal;font-size:13px}
+  .pch .no{order:0}.pname{flex:1 1 calc(100% - 44px)!important;order:1}.pch .stb{order:2}.pch .act{order:3}
+}
 </style></head><body>
 <div id="app"></div><div class="tip" id="tip"></div>
 <script>
@@ -321,6 +409,8 @@ const dmy = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); retu
 const parseDmy = v => { const m = String(v).trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/); if (!m) return null; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], mo = +m[2], d = +m[1]; const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null; return dt.toISOString().slice(0, 10); };
 const durM = (a, b) => Math.max(0, Math.round(days(a, b) / 30.44));
 const durTxt = (a, b) => { const d = days(a, b); if (d < 7) return 'ישיבה אחת'; if (d < 25) return `${Math.round(d / 7)} שבועות`; const m = durM(a, b); if (m < 12) return m === 1 ? 'חודש' : `${m} חודשים`; const y = Math.floor(m / 12), r = m % 12; return `${y === 1 ? 'שנה' : y === 2 ? 'שנתיים' : y + ' שנים'}${r ? ` ו־${r === 1 ? 'חודש' : r + ' חודשים'}` : ''}`; };
+const MOB = () => matchMedia('(max-width: 700px)').matches;
+const TOUCH = () => matchMedia('(hover: none)').matches;
 const WD = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 const wday = iso => iso ? 'יום ' + WD[new Date(iso + 'T12:00:00').getDay()] : '';
 const days = (a, b) => (new Date(b) - new Date(a)) / 864e5;
@@ -482,6 +572,11 @@ function rail() {
     </div></nav>`;
 }
 
+function bnav() {
+  const cur = v => S.view === v || (v === 'meetings' && S.view === 'meeting') || (v === 'projects' && S.view === 'project') || (v === 'current' && S.view === 'edit');
+  const short = { dashboard: 'בקרה', current: 'סטטוס', projects: 'פרויקטים', meetings: 'ישיבות', search: 'חיפוש' };
+  return `<nav class="bnav" aria-label="ניווט ראשי">${VIEWS.map(([v]) => `<button data-go="${v}" aria-current="${cur(v)}">${ico(v)}<span>${short[v]}</span></button>`).join('')}</nav>`;
+}
 /* ---------- dashboard ---------- */
 const PERIODS = [['3', '3 חודשים'], ['6', '6 חודשים'], ['12', 'שנה'], ['all', 'הכול']];
 function periodStart() { const p = S.ui.dper || '12'; if (p === 'all') return MEET[0].date; const d = new Date(LATEST.date); d.setMonth(d.getMonth() - +p); return d.toISOString().slice(0, 10); }
@@ -536,7 +631,7 @@ function dashboard() {
   return `<div class="head"><div><h1>${esc(title)}</h1><p>נכון לישיבה של ${wday(L.date)}, ${dlong(L.date)} · ${MEET.length} ישיבות מתועדות מאז ${dlong(MEET[0].date)}</p></div>
     <div class="tools"><button class="btn" data-go="current">לטבלת הסטטוס</button><button class="btn pri" data-a="newmeet">+ ישיבה חדשה</button></div></div>
   ${draftBanner()}
-  <div class="dfilters"><span class="small muted">תקופה לגרפים:</span>${PERIODS.map(([k, l]) => `<button class="chip" data-dper="${k}" aria-pressed="${(u.dper || '12') === k}">${l}</button>`).join('')}
+  <div class="dfilters"><span class="small muted dhint">תקופה לגרפים:</span>${PERIODS.map(([k, l]) => `<button class="chip" data-dper="${k}" aria-pressed="${(u.dper || '12') === k}">${l}</button>`).join('')}
     <span class="sep"></span><select id="dlead" aria-label="מוביל"><option value="">כל המובילים</option>${leads.map(l => `<option ${u.dlead === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
     <select id="dsvc" aria-label="סוג שירות"><option value="">כל סוגי השירות</option>${svcs.map(l => `<option ${u.dsvc === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
     ${flt ? `<button class="btn sm ghost" data-a="dclr">נקה סינון</button><span class="pill brand">מוצגים ${rows.length} מתוך ${all.length}</span>` : ''}</div>
@@ -556,7 +651,9 @@ function dashboard() {
   <div class="panel"><div class="ph"><div><h2>צפי מיצוי שעות</h2><p class="sub">קצב המימוש בשבועות האחרונים, והמועד המשוער שבו התקציב ייגמר. לחיצה פותחת את הפרויקט.</p></div>
     <div class="filters"><span class="small muted">מיון:</span>${[['weeks', 'הכי קרוב למיצוי'], ['pct', '% ניצול'], ['rate', 'קצב שבועי']].map(([k, l]) => `<button class="chip" data-fsort="${k}" aria-pressed="${fsort === k}">${l}</button>`).join('')}</div></div>
     <div class="legend"><span><i class="sw lv-ok"></i>עד 70%</span><span><i class="sw lv-mid"></i>70%–85%</span><span><i class="sw lv-near"></i>85%–100% (פועם)</span><span><i class="sw lv-over"></i>חריגה</span></div>
-    ${fcs.length ? `<div class="tw" style="max-height:none"><table class="fct"><thead><tr><th style="cursor:default">פרויקט</th><th style="cursor:default">מוביל</th><th style="cursor:default;min-width:220px">ניצול</th><th class="n" style="cursor:default">מומש / תוקצב</th><th class="n" style="cursor:default">קצב לשבוע</th><th class="n" style="cursor:default">שבועות שנותרו</th><th class="n" style="cursor:default">מיצוי משוער</th></tr></thead><tbody>
+    ${fcs.length && MOB() ? `<div class="mcards">${fcs.map(({ r, f }) => `<article class="mc click lvr-${lvl(r) || 'na'}" data-row="${esc(r.name)}"><div class="mch"><b>${esc(r.name)}</b>${r.lead ? `<span class="pill brand">${esc(r.lead)}</span>` : ''}<span class="go">←</span></div>
+      ${r.b ? hbar(r) : r.hourly ? '<span class="pill">שעתי</span>' : '<span class="small muted">אין תקציב</span>'}
+      <div class="mdates"><span>מומש <b class="num">${fmt(r.u)}</b>${r.b ? ` מתוך <b class="num">${fmt(r.b)}</b>` : ''}</span><span>קצב <b class="num">${f && f.rate != null ? fmt(f.rate) : '—'}</b> לשבוע</span>${f && f.weeks != null ? `<span class="pill ${f.weeks <= 2 ? 'bad' : f.weeks <= 6 ? 'warn' : ''}">${f.weeks < 0 ? 'חרג' : f.weeks > 260 ? 'מעל 5 שנים' : `מיצוי ${dlong(f.date)} · ${fmt(f.weeks)} שב׳`}</span>` : r.r != null && r.r < 0 ? '<span class="pill bad">כבר חרג</span>' : ''}</div></article>`).join('')}</div>` : fcs.length ? `<div class="tw" style="max-height:none"><table class="fct"><thead><tr><th style="cursor:default">פרויקט</th><th style="cursor:default">מוביל</th><th style="cursor:default;min-width:220px">ניצול</th><th class="n" style="cursor:default">מומש / תוקצב</th><th class="n" style="cursor:default">קצב לשבוע</th><th class="n" style="cursor:default">שבועות שנותרו</th><th class="n" style="cursor:default">מיצוי משוער</th></tr></thead><tbody>
     ${fcs.map(({ r, f }) => `<tr class="click" data-row="${esc(r.name)}"><td class="nm">${esc(r.name)}</td><td>${esc(r.lead)}</td><td>${r.b ? hbar(r) : r.hourly ? '<span class="pill">שעתי</span>' : '<span class="muted small">אין תקציב</span>'}</td><td class="n">${LRI}${fmt(r.u)}${r.b ? ' / ' + fmt(r.b) : ''}${PDI}</td><td class="n">${f && f.rate != null ? fmt(f.rate) : '—'}</td><td class="n">${f && f.weeks != null ? `<span class="pill ${f.weeks <= 2 ? 'bad' : f.weeks <= 6 ? 'warn' : ''}">${f.weeks < 0 ? 'חרג' : f.weeks > 260 ? 'מעל 5 שנים' : fmt(f.weeks)}</span>` : '—'}</td><td class="n">${f && f.date && f.weeks >= 0 && f.weeks <= 260 ? dlong(f.date) : r.r != null && r.r < 0 ? '<span class="pill bad">כבר חרג</span>' : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">אין נתוני שעות</div>'}
     ${rows.filter(r => r.hourly).length ? `<p class="small muted" style="margin:8px 0 0">בתמחור שעתי (ללא תקציב): ${rows.filter(r => r.hourly).map(r => esc(r.name)).join(', ')}</p>` : ''}
   </div>
@@ -609,11 +706,11 @@ function lineChart(box, pts, opt) {
     hit.onmousemove = e => {
       const r = svg.getBoundingClientRect(), x = e.clientX - r.left; let bi = 0, bd = 1e9; P.forEach((p, i) => { const d = Math.abs(p[0] - x); if (d < bd) { bd = d; bi = i; } });
       const p = P[bi]; xh.setAttribute('x1', p[0]); xh.setAttribute('x2', p[0]); xh.setAttribute('visibility', 'visible'); xd.setAttribute('cx', p[0]); xd.setAttribute('cy', p[1]); xd.setAttribute('visibility', 'visible');
-      tip.innerHTML = `<b>${wday(pts[bi].d)}, ${dlong(pts[bi].d)}</b><div>${esc(opt.lab(pts[bi].v))}</div><div class="muted small">לחצו לפתיחת הישיבה</div>`;
-      tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 230, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; hit.dataset.date = pts[bi].d;
+      tip.innerHTML = `<b>${wday(pts[bi].d)}, ${dlong(pts[bi].d)}</b><div>${esc(opt.lab(pts[bi].v))}</div><div class="muted small">${TOUCH() ? 'הקישו שוב לפתיחת הישיבה' : 'לחצו לפתיחת הישיבה'}</div>`;
+      tip.style.display = 'block'; tip.style.left = Math.max(8, Math.min(innerWidth - 230, e.clientX + 12)) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; hit.dataset.date = pts[bi].d;
     };
     hit.onmouseleave = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); };
-    hit.onclick = () => { if (hit.dataset.date) go('meeting', hit.dataset.date); };
+    hit.onclick = () => { if (!hit.dataset.date) return; if (TOUCH() && hit.dataset.tapped !== hit.dataset.date) { hit.dataset.tapped = hit.dataset.date; return; } go('meeting', hit.dataset.date); };
   };
   draw(); new ResizeObserver(draw).observe(box);
 }
@@ -666,7 +763,7 @@ function drawGantt() {
     g.innerHTML = `<svg role="img" aria-label="ציר זמן פרויקטים" style="direction:ltr">${s}</svg>`;
     g.querySelectorAll('g[data-i]').forEach(el => {
       const p = list[+el.dataset.i];
-      el.onmousemove = e => { tip.innerHTML = `<b>${esc(p.name)}</b><div class="num">${dlong(p.first)} → ${dlong(p.last)}</div><div>${p.n} ישיבות · ${Math.round(days(p.first, p.last) / 30.4)} חודשים${p.active ? ' · פעיל' : ''}</div>`; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 240, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; };
+      el.onmousemove = e => { tip.innerHTML = `<b>${esc(p.name)}</b><div class="num">${dlong(p.first)} → ${dlong(p.last)}</div><div>${p.n} ישיבות · ${Math.round(days(p.first, p.last) / 30.4)} חודשים${p.active ? ' · פעיל' : ''}</div>`; tip.style.display = 'block'; tip.style.left = Math.max(8, Math.min(innerWidth - 240, e.clientX + 12)) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; };
       el.onmouseleave = () => tip.style.display = 'none';
     });
   };
@@ -702,6 +799,18 @@ function statusTable(m, opts = {}) {
     return `<td>${esc(v)}</td>`;
   };
   if (!rows.length) return `<div class="empty">אין פרויקטים התואמים לסינון</div>`;
+  if (MOB()) {
+    const sortable = C.filter(c => c.id !== 'idx');
+    const extra = C.filter(c => !['idx', 'name', 'num', 'lead', 'mentor', 'svc', 'upd', 'b', 'u', 'r', 'pct'].includes(c.id));
+    return `${opts.filters ? `<div class="msort"><label class="small muted" for="msort">מיון:</label><select id="msort"><option value="">לפי סדר הישיבה</option>${sortable.map(c => `<option value="${c.id}" ${u.sort === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select>${u.sort ? `<button class="btn sm" data-sort="${u.sort}">${u.sdir > 0 ? '▲ עולה' : '▼ יורד'}</button>` : ''}</div>` : ''}
+    <div class="mcards">${rows.map(r => { const p = PROJ.get(r.name); return `<article class="mc click lvr-${lvl(r) || 'na'}" data-row="${esc(r.name)}">
+      <div class="mch"><span class="no">${r.idx}</span><b>${esc(r.name)}</b>${r.num || (p && p.num) ? `<span class="small muted num">${esc(r.num || p.num)}</span>` : ''}<span class="go">←</span></div>
+      <div class="meta">${r.lead ? `<span class="pill brand">${esc(r.lead)}</span>` : ''}${r.mentor ? `<span class="pill">מנחה: ${esc(r.mentor)}</span>` : ''}${r.svc ? `<span class="pill">${esc(r.svc)}</span>` : ''}</div>
+      ${r.b ? `<div class="mhb">${hbar(r)}<div class="small muted">מומש <b class="num">${fmt(r.u)}</b> מתוך <b class="num">${fmt(r.b)}</b> ש׳ · יתרה <b class="num" ${r.r != null && r.r < 0 ? 'style="color:var(--lv-over)"' : ''}>${fmt(r.r)}</b></div></div>` : r.hourly ? '<span class="pill">שעתי</span>' : ''}
+      ${r.upd ? `<div class="mupd">${esc(r.upd)}</div>` : ''}
+      ${extra.length ? `<dl class="mex">${extra.map(c => { let v = cell(c, r, m); if (c.id === 'since') v = dd(v); else if (c.id === 'dur') v = p ? durTxt(p.first, p.last) : ''; else if (c.type === 'date') v = dd(v); else if (typeof v === 'number') v = fmt(v); return v === '' || v == null ? '' : `<div><dt>${esc(c.label)}</dt><dd>${esc(v)}</dd></div>`; }).join('')}</dl>` : ''}
+    </article>`; }).join('')}</div>`;
+  }
   return `<div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${rows.map(r => `<tr class="click ${S.ui.sel === r.name ? 'sel' : ''} lvr-${lvl(r) || 'na'}" data-row="${esc(r.name)}">${C.map(c => td(c, r)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function current() {
@@ -717,7 +826,7 @@ function current() {
     <select id="flead"><option value="">כל המובילים</option>${leads.map(l => `<option ${u.lead === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
     <select id="fsvc"><option value="">כל סוגי השירות</option>${svcs.map(l => `<option ${u.svc === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
     ${u.q || u.lead || u.svc || u.sort ? '<button class="btn sm ghost" data-a="clrf">נקה</button>' : ''}
-    <span class="small muted">לחיצה על כותרת ממיינת · לחיצה על שורה פותחת היסטוריה</span></div>
+    <span class="small muted dhint">לחיצה על כותרת ממיינת · לחיצה על שורה פותחת את הפרויקט</span></div>
   <div id="tbl">${statusTable(m, { filters: true, editCustom: true })}</div>`;
 }
 function tableTSV(m, sep) {
@@ -749,6 +858,14 @@ function projects() {
   const keyf = { name: p => p.name, num: p => +p.num || 0, lead: p => p.lr.lead || '', svc: p => p.lr.svc || '', first: p => p.first, last: p => p.last, dur: p => days(p.first, p.last), n: p => p.n, hrs: p => p.hb && p.hb.b ? p.hb.u / p.hb.b : -1 };
   const kf = keyf[ps] || keyf.last, desc = ['last', 'dur', 'n', 'hrs', 'first'].includes(ps);
   list.sort((a, b) => { const x = kf(a), y = kf(b); const c = x > y ? 1 : x < y ? -1 : a.name.localeCompare(b.name); return (desc ? -c : c) * pd; });
+  if (MOB()) return `<div class="head"><div><h1>פרויקטים</h1><p>${PROJ.size} פרויקטים בסטטוס השבועי</p></div></div>
+  <div class="filters"><input type="search" id="pq" placeholder="חיפוש שם או מספר…" value="${esc(u.pq)}"></div>
+  <div class="filters hs">${[['active', 'פעילים'], ['closed', 'לא פעילים'], ['all', 'הכול']].map(([k, l]) => `<button class="chip" data-pstat="${k}" aria-pressed="${u.pstat === k}">${l}</button>`).join('')}<select id="msortp" aria-label="מיון">${[['last', 'הופעה אחרונה'], ['dur', 'משך'], ['name', 'שם'], ['n', 'ישיבות'], ['hrs', 'ניצול שעות'], ['first', 'הופעה ראשונה']].map(([k, l]) => `<option value="${k}" ${ps === k ? 'selected' : ''}>מיון: ${l}</option>`).join('')}</select></div>
+  <div class="small muted">${list.length} מוצגים</div>
+  <div class="mcards">${list.map(p => { const h = p.hb; return `<article class="mc click" data-row="${esc(p.name)}"><div class="mch"><b>${esc(p.name)}</b>${p.num ? `<span class="small muted num">${esc(p.num)}</span>` : ''}${p.active ? '<span class="pill good">פעיל</span>' : '<span class="pill">לא פעיל</span>'}<span class="go">←</span></div>
+    <div class="meta">${p.lr.lead ? `<span class="pill brand">${esc(p.lr.lead)}</span>` : ''}${p.lr.svc ? `<span class="pill">${esc(p.lr.svc)}</span>` : ''}</div>
+    <div class="mdates"><span>${dd(p.first)} – ${dd(p.last)}</span><b>${durTxt(p.first, p.last)}</b><span class="muted">${p.n} ישיבות</span></div>
+    ${h && h.b ? `<div class="mhb">${hbar(h)}</div>` : ''}</article>`; }).join('')}</div>`;
   return `<div class="head"><div><h1>פרויקטים</h1><p>${PROJ.size} פרויקטים שהופיעו בסטטוס השבועי. לחיצה על כותרת ממיינת, לחיצה על שורה פותחת את הפרויקט.</p></div></div>
   <div class="filters"><input type="search" id="pq" placeholder="חיפוש שם או מספר…" value="${esc(u.pq)}">${[['active', 'פעילים'], ['closed', 'לא פעילים'], ['all', 'הכול']].map(([k, l]) => `<button class="chip" data-pstat="${k}" aria-pressed="${u.pstat === k}">${l}</button>`).join('')}<span class="small muted">${list.length} מוצגים</span></div>
   <div class="tw"><table><thead><tr>${[['name', 'פרויקט'], ['num', 'מס׳', 1], ['', 'מצב'], ['lead', 'מוביל אחרון'], ['svc', 'שירות'], ['first', 'הופעה ראשונה', 1], ['last', 'אחרונה', 1], ['dur', 'משך', 1], ['n', 'ישיבות', 1], ['hrs', 'שעות (אחרון ידוע)']].map(([k, l, n]) => `<th class="${n ? 'n' : ''}" ${k ? `data-psort="${k}"` : 'style="cursor:default"'}>${l}${ps === k ? `<span class="ar">${pd > 0 ? '▼' : '▲'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>
@@ -899,11 +1016,11 @@ function drawHrs() {
       const q = pts[bi], px = X(q.d);
       xh.setAttribute('x1', px); xh.setAttribute('x2', px); xh.setAttribute('visibility', 'visible');
       if (q.u != null) { xd.setAttribute('cx', px); xd.setAttribute('cy', Y1(q.u)); xd.setAttribute('visibility', 'visible'); } else xd.setAttribute('visibility', 'hidden');
-      tip.innerHTML = `<b>${wday(q.d)}, ${dlong(q.d)}</b><div>תוקצב: <b class="num">${fmt(q.b) || '—'}</b>${q.db ? ` <span class="small">(${q.db > 0 ? '+' : ''}${fmt(q.db)} השבוע)</span>` : ''}</div><div>מומש מצטבר: <b class="num">${fmt(q.u) || '—'}</b></div><div>מומש באותו שבוע: <b class="num">${q.du == null ? '—' : fmt(q.du)}</b>${q.du < 0 ? ' <span class="small">(תיקון כלפי מטה)</span>' : ''}</div><div class="muted small">לחצו לפתיחת הישיבה</div>`;
-      tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 240, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; hit.dataset.date = q.d;
+      tip.innerHTML = `<b>${wday(q.d)}, ${dlong(q.d)}</b><div>תוקצב: <b class="num">${fmt(q.b) || '—'}</b>${q.db ? ` <span class="small">(${q.db > 0 ? '+' : ''}${fmt(q.db)} השבוע)</span>` : ''}</div><div>מומש מצטבר: <b class="num">${fmt(q.u) || '—'}</b></div><div>מומש באותו שבוע: <b class="num">${q.du == null ? '—' : fmt(q.du)}</b>${q.du < 0 ? ' <span class="small">(תיקון כלפי מטה)</span>' : ''}</div><div class="muted small">${TOUCH() ? 'הקישו שוב לפתיחת הישיבה' : 'לחצו לפתיחת הישיבה'}</div>`;
+      tip.style.display = 'block'; tip.style.left = Math.max(8, Math.min(innerWidth - 240, e.clientX + 12)) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; hit.dataset.date = q.d;
     };
     hit.onmouseleave = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); };
-    hit.onclick = () => { if (hit.dataset.date) go('meeting', hit.dataset.date); };
+    hit.onclick = () => { if (!hit.dataset.date) return; if (TOUCH() && hit.dataset.tapped !== hit.dataset.date) { hit.dataset.tapped = hit.dataset.date; return; } go('meeting', hit.dataset.date); };
   };
   draw(); new ResizeObserver(draw).observe(box);
 }
@@ -1027,7 +1144,7 @@ function render() {
   if (!S.H) { $('#app').innerHTML = `<div style="padding:40px">${S.err ? esc(S.err) : 'טוען היסטוריה…'}</div>`; return; }
   const body = { dashboard, current, projects, meetings, meeting: meetingView, search, edit: editor, project: projectPage }[S.view] || dashboard;
   const ae = document.activeElement, aid = ae && ae.id, sel = aid && ae.selectionStart;
-  $('#app').innerHTML = rail() + `<main id="main">${body()}</main>` + (S.modal === 'leave' ? leaveModal() : S.modal ? colsModal() : '');
+  $('#app').innerHTML = rail() + `<main id="main">${body()}</main>` + bnav() + (S.modal === 'leave' ? leaveModal() : S.modal ? colsModal() : '');
   if (S.view === 'dashboard') drawDash();
   if (S.view === 'project' && (S.ui.ptab || 'overview') === 'overview') drawHrs();
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) {} } }
@@ -1124,6 +1241,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, u = S.ui;
   if (t.id === 'dlead') { u.dlead = t.value; render(); return; }
+  if (t.id === 'msort') { u.sort = t.value || null; u.sdir = 1; render(); return; }
+  if (t.id === 'msortp') { u.psort = t.value; u.pdir = 1; render(); return; }
   if (t.id === 'dsvc') { u.dsvc = t.value; render(); return; }
   if (t.id === 'flead') { u.lead = t.value; render(); }
   else if (t.id === 'fsvc') { u.svc = t.value; render(); }
@@ -1135,6 +1254,7 @@ document.addEventListener('change', e => {
 document.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.a === 'hltoggle') LS.set('hlopen', e.target.open); }, true);
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && S.view === 'edit') { e.preventDefault(); syncHl(); saveDraft(); return; } if (e.key === 'Escape') { if (S.modal === 'leave') { S.modal = 0; render(); return; } if (S.modal) { S.modal = 0; render(); } else if (S.view === 'project' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) projBack(); } });
 addEventListener('hashchange', () => { if (S.view === 'edit' && S.dirty) { const h = location.hash.slice(1); try { history.replaceState(null, '', '#edit'); } catch (e) {} guard(() => { location.hash = h; }); return; } fromHash(); render(); });
+matchMedia('(max-width: 700px)').addEventListener('change', () => { if (S.H && S.view !== 'edit') render(); });
 addEventListener('beforeunload', e => { if (S.view === 'edit' && S.dirty) { e.preventDefault(); e.returnValue = 'האם אתה יוצא? האם אתה מעוניין לשמור?'; return e.returnValue; } });
 document.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('.pc[data-card]'); document.querySelectorAll('.jump button.on').forEach(b => b.classList.remove('on')); if (c) { const j = $('#jb' + c.dataset.card); if (j) { j.classList.add('on'); j.scrollIntoView({ block: 'nearest' }); } } });
 function syncHl() { const t = $('#edHl'); if (t && S.draft) S.draft.hl = t.value.trim() ? [{ title: 'דגשים כללים', text: t.value }] : []; }
