@@ -435,6 +435,11 @@ a[data-proj]{color:var(--brand);text-decoration:none;border-bottom:1px dotted va
 .tk.st-done .tchk input{accent-color:var(--good)}
 .tdq{margin:0;padding:10px 12px;border-inline-start:4px solid var(--bad);background:var(--bad-soft);border-radius:6px;font-size:15px}
 .btn.pri-danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.tk.st-stale{border-inline-start-color:var(--lv-mid)}
+.tmeta .age{white-space:nowrap}
+details.rule{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}
+details.rule summary{cursor:pointer;color:var(--brand);font-weight:500}
+details.rule ul{margin:6px 0 2px;padding-inline-start:20px;display:flex;flex-direction:column;gap:3px}
 </style></head><body>
 <div id="app"></div><div class="tip" id="tip"></div>
 <script>
@@ -688,7 +693,7 @@ function dashboard() {
     <div class="kpi"><span>קצב שעות שבועי</span><b>${fmt(rateSum)}</b><small>ממוצע 3–10 שבועות אחרונים</small></div>
     <div class="kpi ${over.length ? 'bad' : ''}"><span>חריגה / קרוב למיצוי</span><b>${over.length} / ${near.length}</b><small>מעל 100% / מעל 85%</small></div>
     <div class="kpi ${soon.length ? 'warnk' : ''}"><span>ימוצו תוך 6 שבועות</span><b>${soon.length}</b><small>לפי הקצב הנוכחי</small></div>
-    <div class="kpi ${Object.values(S.tasks).some(t => dueState(t) === 'late') ? 'bad' : ''} click" data-go="tasks"><span>משימות באיחור</span><b>${Object.values(S.tasks).filter(t => dueState(t) === 'late').length}</b><small>מתוך ${Object.values(S.tasks).filter(t => !t.done).length} פתוחות</small></div>
+    <div class="kpi ${Object.values(S.tasks).some(t => dueState(t) === 'late') ? 'bad' : ''} click" data-go="tasks"><span>משימות באיחור</span><b>${Object.values(S.tasks).filter(t => dueState(t) === 'late').length}</b><small>מתוך ${Object.values(S.tasks).filter(t => !t.done).length} פתוחות · יעד שעבר או מעל 4 שבועות</small></div>
     <div class="kpi"><span>עדכון לא השתנה</span><b>${stale.length}</b><small>3 ישיבות ומעלה ברצף</small></div>
   </div>
   <div class="grid g2">
@@ -1088,11 +1093,21 @@ const member = id => team().find(m => m.id === id);
 const mname = id => (member(id) || {}).name || '';
 const tasksOf = proj => Object.values(S.tasks).filter(t => t.project === proj);
 const TODAY = () => today();
+/* Overdue rule:
+   - with a due date: late once the date has passed; "soon" within 3 days.
+   - without a due date: measured by how long the task has been open (since it first appeared in a meeting):
+     more than 28 days (4 weeks) = late; 21–28 days = stalling. */
+const AGE_LATE = 28, AGE_STALE = 21;
+const taskSince = t => t.since || t.created || (t.updatedAt || '').slice(0, 10) || TODAY();
+const taskAge = t => Math.max(0, Math.round(days(taskSince(t), t.done && t.doneAt ? t.doneAt.slice(0, 10) : TODAY())));
+const ageTxt = n => n < 7 ? (n <= 1 ? 'נפתחה השבוע' : `${n} ימים`) : `${Math.round(n / 7)} שבועות`;
 function dueState(t) {
-  if (t.done) return 'done'; if (!t.due) return 'none';
-  const d = days(TODAY(), t.due); if (d < 0) return 'late'; if (d <= 3) return 'soon'; return 'ok';
+  if (t.done) return 'done';
+  if (t.due) { const d = days(TODAY(), t.due); if (d < 0) return 'late'; if (d <= 3) return 'soon'; return 'ok'; }
+  const a = taskAge(t); if (a > AGE_LATE) return 'late'; if (a >= AGE_STALE) return 'stale'; return 'none';
 }
-const DUE_TXT = { late: 'באיחור', soon: 'בקרוב', ok: '', none: 'ללא יעד', done: 'הושלמה' };
+const lateWhy = t => t.due ? `עבר היעד ב־${Math.round(days(t.due, TODAY()))} ימים` : `פתוחה ${ageTxt(taskAge(t))} ללא יעד`;
+const DUE_TXT = { late: 'באיחור', soon: 'בקרוב', stale: 'מתעכבת', ok: '', none: '', done: 'הושלמה' };
 function parseDue(v) {
   v = String(v || '').trim(); if (!v) return '';
   const full = parseDmy(v); if (full) return full;
@@ -1118,7 +1133,8 @@ function taskRow(t, o = {}) {
       <div class="tmeta">${o.proj ? (PROJ.has(t.project) ? `<a href="#" data-proj="${esc(t.project)}" class="small">${esc(t.project)}</a>` : `<span class="small muted">${esc(t.project)}</span>`) : ''}
         ${ownerSel(t, `data-tf="owner" data-tid="${t.id}"`)}
         <span class="due"><input data-tf="due" data-tid="${t.id}" value="${t.due ? dmy(t.due) : ''}" placeholder="יעד dd/mm" inputmode="numeric" aria-label="תאריך יעד"></span>
-        ${st === 'late' || st === 'soon' ? `<span class="pill ${st === 'late' ? 'bad' : 'warn'}">${DUE_TXT[st]}${t.due ? ' · ' + (st === 'late' ? `${Math.round(days(t.due, TODAY()))} ימים` : `${wday(t.due)}`) : ''}</span>` : ''}
+        ${st === 'late' ? `<span class="pill bad" title="${esc(lateWhy(t))}">באיחור · ${esc(lateWhy(t))}</span>` : st === 'soon' ? `<span class="pill warn">יעד ${wday(t.due)}</span>` : st === 'stale' ? `<span class="pill warn">מתעכבת</span>` : ''}
+        ${t.done ? '' : `<span class="small muted age" title="מאז ${dmy(taskSince(t))}${t.seen ? ` · הופיעה ב־${t.seen} ישיבות` : ''}">פתוחה ${ageTxt(taskAge(t))} · מאז ${dd(taskSince(t))}${t.seen > 1 ? ` · ${t.seen} ישיבות` : ''}</span>`}
         ${t.done && t.doneAt ? `<span class="pill good">✓ הושלמה ${dd(t.doneAt.slice(0, 10))}</span>` : ''}
       </div></div>
     <button class="btn sm ghost danger" data-tdel="${t.id}" aria-label="מחק משימה">✕</button></li>`;
@@ -1148,6 +1164,18 @@ function refreshTaskLists(proj) {
     const i = el.querySelector('[data-a=tfromupd]'); const html = taskList(proj, { fromUpd: i ? i.dataset.i : null }); const tmp = document.createElement('div'); tmp.innerHTML = html; el.replaceWith(tmp.firstElementChild);
   });
 }
+function traceBack(proj, text) {
+  // walk back through earlier meetings to find when this line first appeared (allowing a gap of up to 2 meetings)
+  const names = team().map(m => m.name);
+  const norm = x => new Set(x.replace(/\(עם [^)]*\)/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 1 && !names.includes(w.replace(/^ו/, ''))));
+  const sim = (a, b) => { if (!a.size || !b.size) return 0; let c = 0; a.forEach(w => b.has(w) && c++); return c / Math.min(a.size, b.size); };
+  const tn = norm(text); let first = null, seen = 0, gap = 0;
+  for (let k = MEET.length - 1; k >= 0; k--) {
+    const m = MEET[k], lines = proj === 'דגשים כלליים' ? (m.hl || []).flatMap(h => (h.text || '').split('\n')) : ((m.rows.find(r => r.name === proj) || {}).upd || '').split('\n');
+    if (lines.some(l => l.trim() && sim(tn, norm(l)) >= .75)) { first = m.date; seen++; gap = 0; } else if (++gap > 2) break;
+  }
+  return { since: first || TODAY(), seen: Math.max(1, seen) };
+}
 function tasksFromUpdate(i) {
   const r = S.draft.rows[i]; if (!r || !r.name) return 0;
   const ms = team(); let n = 0;
@@ -1164,7 +1192,7 @@ function tasksFromUpdate(i) {
     let text = words.slice(0, words.length - cut).join(' ').replace(/[\s\-–—,:]+$/, '').trim();
     if (found.length > 1) text += ` (עם ${found.slice(1).map(m => m.name).join(', ')})`;
     if (text.length < 3 || open.includes(text)) continue;
-    saveTask({ id: nid(), project: r.name, text, owner: owner.id, due: '', done: false, created: TODAY(), from: S.draft.date }); open.push(text); n++;
+    const tb = traceBack(r.name, text); saveTask({ id: nid(), project: r.name, text, owner: owner.id, due: '', done: false, created: TODAY(), since: tb.since, seen: tb.seen, from: S.draft.date }); open.push(text); n++;
   }
   return n;
 }
@@ -1201,15 +1229,17 @@ function teamModal() {
 function tasksView() {
   const u = S.ui, all = Object.values(S.tasks), ms = team();
   const tf = u.tstat || 'open', grp = u.tgrp || 'owner', tq = (u.tq || '').trim(), tp = u.tproj || '', to = u.towner || '';
-  const open = all.filter(t => !t.done), late = open.filter(t => dueState(t) === 'late'), soon = open.filter(t => dueState(t) === 'soon');
+  const open = all.filter(t => !t.done), late = open.filter(t => dueState(t) === 'late'), soon = open.filter(t => dueState(t) === 'soon'), stale = open.filter(t => dueState(t) === 'stale');
+  const avgAge = open.length ? open.reduce((a, t) => a + taskAge(t), 0) / open.length : 0, oldest = open.slice().sort((a, b) => taskAge(b) - taskAge(a))[0];
   const doneWk = all.filter(t => t.done && t.doneAt && days(t.doneAt.slice(0, 10), TODAY()) <= 7);
-  let list = all.filter(t => (tf === 'all' || (tf === 'open' && !t.done) || (tf === 'late' && dueState(t) === 'late') || (tf === 'done' && t.done)) && (!tp || t.project === tp) && (!to || (to === '_' ? !t.owner || !member(t.owner) : t.owner === to)) && (!tq || (t.text + ' ' + t.project).includes(tq)));
-  list.sort((a, b) => (a.done - b.done) || (a.due || '9999').localeCompare(b.due || '9999') || a.project.localeCompare(b.project));
+  let list = all.filter(t => (tf === 'all' || (tf === 'open' && !t.done) || (tf === 'late' && dueState(t) === 'late') || (tf === 'stale' && ['late', 'stale'].includes(dueState(t))) || (tf === 'done' && t.done)) && (!tp || t.project === tp) && (!to || (to === '_' ? !t.owner || !member(t.owner) : t.owner === to)) && (!tq || (t.text + ' ' + t.project).includes(tq)));
+  const SR = { late: 0, soon: 1, stale: 2, ok: 3, none: 4, done: 5 };
+  list.sort((a, b) => (a.done - b.done) || (SR[dueState(a)] - SR[dueState(b)]) || (a.due && b.due ? a.due.localeCompare(b.due) : 0) || (taskAge(b) - taskAge(a)) || a.project.localeCompare(b.project));
   const groups = new Map();
-  const gk = t => grp === 'owner' ? (member(t.owner) ? t.owner : '_') : grp === 'project' ? t.project : (t.done ? 'z-done' : !t.due ? 'y-none' : dueState(t) === 'late' ? 'a-late' : days(TODAY(), t.due) <= 7 ? 'b-week' : days(TODAY(), t.due) <= 31 ? 'c-month' : 'd-later');
+  const gk = t => grp === 'owner' ? (member(t.owner) ? t.owner : '_') : grp === 'project' ? t.project : (t.done ? 'z-done' : dueState(t) === 'late' ? 'a-late' : dueState(t) === 'stale' ? 'a2-stale' : !t.due ? 'y-none' : days(TODAY(), t.due) <= 7 ? 'b-week' : days(TODAY(), t.due) <= 31 ? 'c-month' : 'd-later');
   if (grp === 'owner') { ms.forEach(m => groups.set(m.id, [])); groups.set('_', []); }
   list.forEach(t => { const k = gk(t); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
-  const DG = { 'a-late': 'באיחור', 'b-week': 'השבוע', 'c-month': 'החודש', 'd-later': 'בהמשך', 'y-none': 'ללא תאריך יעד', 'z-done': 'הושלמו' };
+  const DG = { 'a2-stale': 'מתעכבות (3–4 שבועות ללא יעד)', 'a-late': 'באיחור', 'b-week': 'השבוע', 'c-month': 'החודש', 'd-later': 'בהמשך', 'y-none': 'ללא תאריך יעד', 'z-done': 'הושלמו' };
   const gtitle = k => grp === 'owner' ? (k === '_' ? 'לא שובץ' : mname(k)) : grp === 'project' ? k : DG[k];
   const keys = [...groups.keys()].filter(k => groups.get(k).length || (grp === 'owner' && k !== '_' && (member(k) || {}).active !== false && tf === 'open' && !tp && !tq && !to));
   if (grp === 'date') keys.sort();
@@ -1217,22 +1247,29 @@ function tasksView() {
   if (!S.tasksLoaded) return `<div class="head"><div><h1>משימות</h1><p>טוען משימות מהאחסון המשותף…</p></div></div><div class="empty">טוען…</div>`;
   return `<div class="head"><div><h1>משימות</h1><p>${open.length} משימות פתוחות · ${late.length} באיחור · ${ms.filter(m => m.active !== false).length} עובדים</p></div>
     <div class="tools"><button class="btn" data-a="team">ניהול צוות</button><button class="btn pri" data-a="tnew">+ משימה חדשה</button></div></div>
-  <div class="kpis"><div class="kpi"><span>פתוחות</span><b>${open.length}</b><small>בכל הפרויקטים</small></div><div class="kpi ${late.length ? 'bad' : ''}"><span>באיחור</span><b>${late.length}</b><small>עבר תאריך היעד</small></div><div class="kpi ${soon.length ? 'warnk' : ''}"><span>יעד תוך 3 ימים</span><b>${soon.length}</b><small>עד ${dd(new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10))}</small></div><div class="kpi"><span>הושלמו השבוע</span><b>${doneWk.length}</b><small>7 ימים אחרונים</small></div></div>
+  <div class="kpis"><div class="kpi"><span>פתוחות</span><b>${open.length}</b><small>בכל הפרויקטים</small></div>
+    <div class="kpi ${late.length ? 'bad' : ''} click" data-tstat="late"><span>באיחור</span><b>${late.length}</b><small>עבר היעד, או פתוחה מעל 4 שבועות</small></div>
+    <div class="kpi ${stale.length ? 'warnk' : ''} click" data-tstat="stale"><span>מתעכבות</span><b>${stale.length}</b><small>3–4 שבועות ללא יעד</small></div>
+    <div class="kpi ${soon.length ? 'warnk' : ''}"><span>יעד תוך 3 ימים</span><b>${soon.length}</b><small>עד ${dd(new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10))}</small></div>
+    <div class="kpi"><span>זמן פתיחה ממוצע</span><b>${Math.round(avgAge / 7 * 10) / 10}</b><small>שבועות${oldest ? ` · הוותיקה: ${ageTxt(taskAge(oldest))}` : ''}</small></div>
+    <div class="kpi"><span>הושלמו השבוע</span><b>${doneWk.length}</b><small>7 ימים אחרונים</small></div></div>
+  <details class="rule"><summary>מה נחשב "באיחור"?</summary><ul><li><b>משימה עם תאריך יעד:</b> באיחור מהיום שאחרי היעד. "יעד תוך 3 ימים" מסומן בכתום.</li><li><b>משימה בלי תאריך יעד:</b> נמדדת לפי כמה זמן היא פתוחה — מהישיבה הראשונה שבה הופיעה. <b>3–4 שבועות = מתעכבת</b> (כתום), <b>מעל 4 שבועות = באיחור</b> (אדום).</li><li>כדי להוציא משימה מ"באיחור": לסמן "הושלמה", או לקבוע לה תאריך יעד חדש.</li></ul></details>
   ${S.backend !== 'db' ? `<div class="notice"><b>עותק מקומי.</b> ${S.seedAsOf ? `המשימות כאן הן תמונת מצב מ־${dlong(S.seedAsOf)}, ו` : ''}שינויים נשמרים רק בדפדפן הזה. כדי לעבוד על אותן משימות עם כל הצוות, פתחו את הגרסה ב־claude.ai.</div>` : ''}
   ${S.ui.tnew ? `<div class="panel tnewp"><h2>משימה חדשה</h2><form class="tkadd big" data-tadd="__pick"><select name="project" aria-label="פרויקט" required><option value="">בחרו פרויקט…</option>${LATEST.rows.map(r => `<option>${esc(r.name)}</option>`).join('')}<option disabled>──────</option>${[...PROJ.keys()].filter(n => !LATEST.rows.some(r => r.name === n)).sort().map(n => `<option>${esc(n)}</option>`).join('')}</select><input name="text" placeholder="תיאור המשימה" aria-label="תיאור" required>${ownerSel({ owner: to && to !== '_' ? to : '' }, 'name="owner"')}<input name="due" placeholder="יעד dd/mm" inputmode="numeric" aria-label="תאריך יעד" class="duein"><button class="btn pri">הוסף</button><button type="button" class="btn ghost" data-a="tnewx">ביטול</button></form></div>` : ''}
   <div class="filters"><input type="search" id="tq" placeholder="חיפוש במשימות…" value="${esc(tq)}">
-    ${[['open', 'פתוחות'], ['late', 'באיחור'], ['done', 'הושלמו'], ['all', 'הכול']].map(([k, l]) => `<button class="chip" data-tstat="${k}" aria-pressed="${tf === k}">${l}</button>`).join('')}
+    ${[['open', 'פתוחות'], ['late', 'באיחור'], ['stale', 'מתעכבות + באיחור'], ['done', 'הושלמו'], ['all', 'הכול']].map(([k, l]) => `<button class="chip" data-tstat="${k}" aria-pressed="${tf === k}">${l}</button>`).join('')}
     <select id="tproj" aria-label="פרויקט"><option value="">כל הפרויקטים</option>${projs.map(p => `<option ${tp === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
     <select id="towner" aria-label="עובד"><option value="">כל העובדים</option>${ms.map(m => `<option value="${m.id}" ${to === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}<option value="_" ${to === '_' ? 'selected' : ''}>לא שובץ</option></select>
     <span class="small muted">קיבוץ:</span>${[['owner', 'לפי עובד'], ['project', 'לפי פרויקט'], ['date', 'לפי יעד']].map(([k, l]) => `<button class="chip" data-tgrp="${k}" aria-pressed="${grp === k}">${l}</button>`).join('')}</div>
   ${!all.length ? `<div class="empty"><b>עוד אין משימות.</b><br>מוסיפים משימה כאן, בעמוד של כל פרויקט, או בעריכת ישיבה — שם יש גם כפתור "צור משימות מהעדכון" שהופך שורות שמסתיימות בשם עובד למשימות.</div>` : ''}
   <div class="tgroups">${keys.map(k => { const ts = groups.get(k) || []; const lt = ts.filter(t => dueState(t) === 'late').length; const m = grp === 'owner' ? member(k) : null;
-    return `<section class="tg"><header class="tgh">${grp === 'owner' ? `<span class="av">${esc((gtitle(k) || '?').slice(0, 1))}</span>` : ''}<div><h2>${grp === 'project' ? `<a href="#" data-proj="${esc(k)}">${esc(k)}</a>` : esc(gtitle(k))}</h2>${m && m.role ? `<span class="small muted">${esc(m.role)}</span>` : ''}</div><span class="cnts"><span class="pill">${ts.filter(t => !t.done).length} פתוחות</span>${lt ? `<span class="pill bad">${lt} באיחור</span>` : ''}</span>${grp === 'owner' && ts.length ? `<button class="btn sm" data-tcopy="${esc(k)}">העתק רשימה</button>` : ''}</header>
+    return `<section class="tg"><header class="tgh">${grp === 'owner' ? `<span class="av">${esc((gtitle(k) || '?').slice(0, 1))}</span>` : ''}<div><h2>${grp === 'project' ? `<a href="#" data-proj="${esc(k)}">${esc(k)}</a>` : esc(gtitle(k))}</h2>${m && m.role ? `<span class="small muted">${esc(m.role)}</span>` : ''}</div><span class="cnts"><span class="pill">${ts.filter(t => !t.done).length} פתוחות</span>${lt ? `<span class="pill bad">${lt} באיחור</span>` : ''}${ts.filter(t => dueState(t) === 'stale').length ? `<span class="pill warn">${ts.filter(t => dueState(t) === 'stale').length} מתעכבות</span>` : ''}</span>${grp === 'owner' && ts.length ? `<button class="btn sm" data-tcopy="${esc(k)}">העתק רשימה</button>` : ''}</header>
       <ul class="tkl">${ts.map(t => taskRow(t, { proj: grp !== 'project' })).join('') || '<li class="small muted" style="padding:6px 0">אין משימות</li>'}</ul></section>`; }).join('')}</div>`;
 }
 function copyOwnerList(k) {
   const ts = Object.values(S.tasks).filter(t => !t.done && (k === '_' ? !member(t.owner) : t.owner === k)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
-  const lines = ts.map(t => `• ${t.project} – ${t.text}${t.due ? ` (יעד ${dmy(t.due)}${dueState(t) === 'late' ? ', באיחור' : ''})` : ''}`);
+  const SR = { late: 0, soon: 1, stale: 2, ok: 3, none: 4 }; ts.sort((a, b) => SR[dueState(a)] - SR[dueState(b)] || taskAge(b) - taskAge(a));
+  const lines = ts.map(t => `${dueState(t) === 'late' ? '🔴' : dueState(t) === 'stale' || dueState(t) === 'soon' ? '🟠' : '•'} ${t.project} – ${t.text} (${t.due ? `יעד ${dmy(t.due)}` : `פתוחה ${ageTxt(taskAge(t))}`}${dueState(t) === 'late' ? ', באיחור' : ''})`);
   return `משימות פתוחות – ${k === '_' ? 'לא שובץ' : mname(k)} (${dmy(TODAY())}):\n${lines.join('\n')}`;
 }
 
@@ -1494,7 +1531,7 @@ document.addEventListener('submit', e => {
   const proj = f.dataset.tadd === '__pick' ? f.project.value : f.dataset.tadd, text = f.text.value.trim();
   if (!proj) { toast('בחרו פרויקט'); return; } if (!text) { f.text.focus(); return; }
   const due = parseDue(f.due.value); if (due === null) { toast('תאריך יעד לא תקין — כתבו dd/mm'); f.due.focus(); return; }
-  saveTask({ id: nid(), project: proj, text, owner: f.owner.value, due: due || '', done: false, created: TODAY(), from: S.view === 'edit' && S.draft ? S.draft.date : '' });
+  saveTask({ id: nid(), project: proj, text, owner: f.owner.value, due: due || '', done: false, created: TODAY(), since: TODAY(), from: S.view === 'edit' && S.draft ? S.draft.date : '' });
   if (f.dataset.tadd === '__pick') { S.ui.tnew = 0; render(); return; }
   f.text.value = ''; f.due.value = ''; setTimeout(() => { const nf = document.querySelector(`form[data-tadd="${CSS.escape(proj)}"] [name=text]`); nf && nf.focus(); }, 0);
 });
