@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EnginiStatus</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: EnginiFlow's engineer's binder — calm, exact, one brand blue.
+   IDEA: the weekly status binder; every meeting is a sheet, the rail is the index tab.
+   PICTURE: dashboard leads with the active-projects curve and hours burn bars.
+   COLOUR/TYPE: EnginiFlow tokens (brand #0B5C8E on #EDF1F4), Heebo + IBM Plex Mono numbers.
+   LAYOUT: fixed right rail (RTL) with logo, main working sheet on the left. */
+:root{
+  --bg:#EDF1F4; --surface:#FFFFFF; --surface2:#F4F7F9; --ink:#12283A; --ink2:#48607A; --ink3:#6F8293;
+  --line:#D4DDE5; --line2:#E6ECF1; --brand:#0B5C8E; --brand-ink:#FFFFFF; --brand-soft:#E0EDF6; --slate:#34526E;
+  --good:#1F7A4D; --good-soft:#DCF0E4; --warn:#9A6200; --warn-soft:#F8ECD0; --bad:#B3382F; --bad-soft:#F7DFDC;
+  --track:#DCE5EC; --logo-bg:#FFFFFF; --shadow:0 1px 2px rgba(18,40,58,.06),0 6px 20px rgba(18,40,58,.07);
+  --f-ui:"Heebo","Segoe UI",system-ui,Arial,sans-serif; --f-num:"IBM Plex Mono","Heebo",ui-monospace,Menlo,monospace;
+  --rail:232px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0D171F; --surface:#14222E; --surface2:#1A2B39; --ink:#E5EDF3; --ink2:#A8B9C7; --ink3:#7E95A7;
+  --line:#2A3E4F; --line2:#213341; --brand:#55ACDF; --brand-ink:#06202F; --brand-soft:#173A52; --slate:#8FB0CC;
+  --good:#5CC48D; --good-soft:#173A2A; --warn:#E3B24A; --warn-soft:#3D3115; --bad:#F0867C; --bad-soft:#43201D;
+  --track:#253A4B; --logo-bg:#F4F7F9; --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0D171F; --surface:#14222E; --surface2:#1A2B39; --ink:#E5EDF3; --ink2:#A8B9C7; --ink3:#7E95A7;
+  --line:#2A3E4F; --line2:#213341; --brand:#55ACDF; --brand-ink:#06202F; --brand-soft:#173A52; --slate:#8FB0CC;
+  --good:#5CC48D; --good-soft:#173A2A; --warn:#E3B24A; --warn-soft:#3D3115; --bad:#F0867C; --bad-soft:#43201D;
+  --track:#253A4B; --logo-bg:#F4F7F9; --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); color-scheme:dark }
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-ui);overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+h1,h2,h3{margin:0;text-wrap:balance;font-weight:600}
+h1{font-size:24px;line-height:1.15} h2{font-size:16px} h3{font-size:13px;color:var(--ink2);font-weight:600}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--ink3)} .small{font-size:12.5px}
+#app{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100%}
+.rail{background:var(--surface);border-inline-end:1px solid var(--line);display:flex;flex-direction:column;gap:10px;padding:14px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{background:var(--logo-bg);border-radius:8px;padding:8px 14px;display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--line2)}
+.logo b{font-size:16px;letter-spacing:.12em;color:#0B5C8E;direction:ltr}
+.logo .inf{display:block;height:26px;width:auto;margin:3px 0 1px}
+.logo .pw{font-size:10.5px;letter-spacing:.04em;color:#5F7385;direction:ltr}
+.phase{font-size:11px;letter-spacing:.04em;color:var(--ink3);padding:8px 8px 2px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.steps button{width:100%;display:flex;align-items:center;gap:9px;padding:8px 9px;border:0;background:none;border-radius:6px;cursor:pointer;text-align:start;min-height:36px}
+.steps button:hover{background:var(--surface2)}
+.steps button[aria-current="true"]{background:var(--brand);color:var(--brand-ink)}
+.steps .ic{width:18px;height:18px;flex:none;opacity:.85}
+.steps .lbl{flex:1}
+.steps .cnt{font-family:var(--f-num);font-size:11px;opacity:.75}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink3)}
+.save{display:flex;align-items:center;gap:6px}
+.save i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.save.local i{background:var(--warn)} .save.err i{background:var(--bad)}
+main{min-width:0;padding:18px clamp(12px,2.4vw,28px) 48px;display:flex;flex-direction:column;gap:14px}
+.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;justify-content:space-between}
+.head p{margin:3px 0 0;color:var(--ink2);max-width:80ch}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap;min-height:34px}
+.btn:hover{border-color:var(--brand)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:500}
+.btn.ghost{border-color:transparent;background:none;color:var(--ink2)}
+.btn.sm{padding:3px 9px;font-size:12.5px;min-height:28px}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:default}
+input:not([type]),input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:6px 8px}
+textarea{width:100%;resize:vertical}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.panel>h2{margin-bottom:4px}.panel>.sub{color:var(--ink2);font-size:12.5px;margin:0 0 10px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.kpi{box-shadow:0 0 0 .5px var(--line);padding:11px 14px;display:flex;flex-direction:column;gap:1px}
+.kpi span{font-size:12px;color:var(--ink2)}
+.kpi b{font:500 22px/1.2 var(--f-num);font-variant-numeric:tabular-nums;direction:ltr;text-align:end}
+.kpi small{color:var(--ink3);font-size:11.5px}
+.kpi.bad b{color:var(--bad)}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px;background:var(--surface);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--brand)}
+.pill{display:inline-block;border-radius:4px;padding:1px 7px;font-size:11.5px;background:var(--surface2);color:var(--ink2);white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.brand{background:var(--brand-soft);color:var(--brand)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters input[type=search]{width:220px}
+/* tables */
+.tw{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);max-height:74vh}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{border-bottom:1px solid var(--line2);border-inline-end:1px solid var(--line2);padding:6px 9px;text-align:start;vertical-align:top}
+thead{position:sticky;top:0;z-index:5}
+thead th{background:var(--surface2);font-weight:500;font-size:12px;color:var(--ink2);white-space:nowrap;cursor:pointer;user-select:none}
+thead th .ar{opacity:.6;font-size:10px;margin-inline-start:3px}
+td.n,th.n{text-align:end;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.pre{white-space:pre-line;min-width:260px;max-width:560px}
+td.nm{font-weight:600;min-width:150px}
+td.nm small{display:block;font-weight:400;color:var(--ink3)}
+tbody tr:hover td{background:var(--surface2)}
+tbody tr.click{cursor:pointer}
+td.ed{padding:0}
+td.ed input,td.ed select,td.ed textarea{border:0;border-radius:0;background:transparent;width:100%;padding:6px 8px;min-width:70px}
+td.ed textarea{min-height:64px;min-width:260px;line-height:1.45}
+td.ed input:focus,td.ed textarea:focus,td.ed select:focus{background:var(--brand-soft);outline:2px solid var(--brand);outline-offset:-2px}
+td.ed input.n{text-align:end;font-family:var(--f-num)}
+.mbar{display:flex;align-items:center;gap:8px;min-width:170px}.mbar .t{min-width:60px}
+.mbar .t{flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden;position:relative}
+.mbar .t i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--brand);border-radius:4px}
+.mbar .t i.over{background:var(--bad)} .mbar .t i.near{background:var(--warn)}
+.mbar>span:last-child{font:12px var(--f-num);min-width:44px;white-space:nowrap;text-align:end;direction:ltr}
+/* bar rows (HTML bars) */
+.brow{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 92px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line2);cursor:pointer}
+.brow:last-child{border-bottom:0}
+.brow .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow .trk{height:14px;background:var(--track);border-radius:0 4px 4px 0;position:relative;overflow:hidden}
+[dir=rtl] .brow .trk{border-radius:4px 0 0 4px}
+.brow .trk i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--brand)}
+[dir=rtl] .brow .trk i{border-radius:4px 0 0 4px}
+.brow .trk i.over{background:var(--bad)} .brow .trk i.near{background:var(--warn)}
+.brow .val{font:12px var(--f-num);text-align:end;direction:ltr;white-space:nowrap}
+.brow:hover .lab{color:var(--brand)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--ink2);align-items:center;margin:4px 0 8px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.fig{position:relative;height:240px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.tall{height:auto}
+.fig text{font-family:var(--f-ui);fill:var(--ink3);font-size:11px}
+.tip{position:fixed;z-index:80;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:7px 10px;font-size:12px;line-height:1.45;max-width:300px;display:none}
+.tip b{font-size:13px}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:28px;text-align:center;color:var(--ink2);background:var(--surface)}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.feed li{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.feed .d{font:12px var(--f-num);color:var(--ink3);white-space:nowrap;direction:ltr;min-width:72px}
+.hl{background:var(--warn-soft);border-inline-start:3px solid var(--warn);border-radius:6px;padding:8px 12px;white-space:pre-line;font-size:13px}
+.hl b{display:block;color:var(--warn);margin-bottom:2px}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,20,30,.28);z-index:40}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(760px,100vw);background:var(--bg);border-inline-start:1px solid var(--line);box-shadow:var(--shadow);z-index:41;display:flex;flex-direction:column}
+[dir=rtl] .drawer{inset-inline-end:auto;inset-inline-start:0;border-inline-start:0;border-inline-end:1px solid var(--line)}
+.drawer>header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:14px 18px;background:var(--surface);border-bottom:1px solid var(--line)}
+.drawer-b{overflow:auto;padding:14px 18px 28px;flex:1;display:flex;flex-direction:column;gap:12px}.drawer-b>*{flex:none}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 18px 14px 0;border-inline-start:2px solid var(--line);margin-inline-start:6px}
+[dir=rtl] .tl li{padding:0 18px 14px 0}
+.tl li::before{content:"";position:absolute;inset-inline-start:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--surface);border:2px solid var(--brand)}
+.tl .when{font:12px var(--f-num);color:var(--ink3);direction:ltr;display:inline-block}
+.tl .body{white-space:pre-line;font-size:13px;margin-top:2px}
+.tl .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+mark{background:var(--warn-soft);color:inherit;border-radius:2px}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,20,30,.5);display:grid;place-items:center;z-index:50;padding:16px}
+.modal>div{background:var(--surface);border-radius:10px;border:1px solid var(--line);box-shadow:var(--shadow);width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column}
+.modal header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.modal .body{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.modal footer{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.colrow{display:grid;grid-template-columns:28px minmax(0,1fr) 110px auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--surface)}
+.colrow.cust{border-inline-start:3px solid var(--brand)}
+.colrow input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
+.colrow .mv{display:flex;gap:2px}
+.fld{display:flex;flex-direction:column;gap:3px}.fld>span{font-size:12px;color:var(--ink2)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:8px 16px;border-radius:6px;z-index:60;box-shadow:var(--shadow)}
+.yr{font-size:13px;font-weight:600;color:var(--ink2);margin:10px 0 6px}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mcard{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 11px;cursor:pointer;text-align:start;display:flex;flex-direction:column;gap:2px}
+.mcard:hover{border-color:var(--brand)}
+.mcard b{font:500 15px var(--f-num);text-align:start}
+.mcard.db{border-inline-start:3px solid var(--good)}
+.notice{background:var(--brand-soft);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--ink)}
+@media (max-width:900px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;height:auto;border-inline-end:0;border-bottom:1px solid var(--line)}
+  .steps{flex-direction:row;overflow-x:auto} .steps button{width:auto;white-space:nowrap} .phase{display:none}
+  .rail-foot{flex-direction:row;flex-wrap:wrap;margin-top:0}
+  .logo{flex-direction:row;justify-content:center;gap:10px}
+  .brow{grid-template-columns:minmax(0,110px) minmax(0,1fr) 80px}
+}
+@media (prefers-reduced-motion:no-preference){.btn,.chip,.steps button{transition:background .12s,border-color .12s}}
+
+/* hours bar levels */
+:root{--lv-ok:#2E8B57;--lv-mid:#D4A017;--lv-near:#E07B24;--lv-over:#C8372D}
+:root[data-theme="dark"]{--lv-ok:#5CC48D;--lv-mid:#E8C04A;--lv-near:#F09A4A;--lv-over:#F0867C}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--lv-ok:#5CC48D;--lv-mid:#E8C04A;--lv-near:#F09A4A;--lv-over:#F0867C}}
+.sw.lv-ok{background:var(--lv-ok)}.sw.lv-mid{background:var(--lv-mid)}.sw.lv-near{background:var(--lv-near)}.sw.lv-over{background:var(--lv-over)}
+.hb{display:flex;align-items:center;gap:8px;min-width:150px;--c:var(--lv-ok)}
+.hb.lv-mid{--c:var(--lv-mid)}.hb.lv-near{--c:var(--lv-near)}.hb.lv-over{--c:var(--lv-over)}
+.hb .t{flex:1;height:10px;background:var(--track);border-radius:6px;position:relative;overflow:visible;min-width:70px}
+.hb .t i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:6px;background:linear-gradient(to left,var(--c),color-mix(in srgb,var(--c) 55%,var(--surface)));transition:width .5s ease}
+[dir=rtl] .hb .t i{background:linear-gradient(to right,var(--c),color-mix(in srgb,var(--c) 55%,var(--surface)))}
+.hb .tick{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--surface);opacity:.9}
+.hb .v{font:600 12px var(--f-num);min-width:38px;text-align:end;direction:ltr;color:var(--ink)}
+.hb.sm .t{height:6px}.hb.sm .v{font-size:11px}
+@keyframes hbPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 0%,transparent);transform:scale(1)}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 28%,transparent);transform:scale(1.035,1.25)}}
+@keyframes hbPop{0%,100%{transform:scale(1)}40%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:no-preference){
+  .hb.lv-near .t{animation:hbPulse 2.4s ease-in-out infinite}
+  .hb.lv-over .t{animation:hbPulse 1.6s ease-in-out infinite}
+  .hb.lv-near .v,.hb.lv-over .v{animation:hbPop 2.4s ease-in-out infinite}
+}
+.hb.lv-over .v{color:var(--lv-over)}
+tbody tr.sel td{background:var(--brand-soft)!important}
+tbody tr.sel td:first-child{box-shadow:inset -4px 0 0 var(--brand)}
+tbody tr.lvr-over td.nm{box-shadow:inset -3px 0 0 var(--lv-over)}
+tbody tr.lvr-near td.nm{box-shadow:inset -3px 0 0 var(--lv-near)}
+.kpi.warnk b{color:var(--lv-near)}
+.dfilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;position:sticky;top:0;z-index:9}
+.dfilters .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start}
+.fct td{vertical-align:middle}
+.heat th.hc{font:11px var(--f-num);padding:6px 3px;text-align:center;white-space:nowrap}
+.heat td.hcell{padding:5px 3px;text-align:center;vertical-align:middle}
+.heat td.hcell i{display:block;margin:auto;width:22px;height:16px;border-radius:4px}
+.heat td.nm{white-space:nowrap;cursor:pointer}.heat td.nm:hover{color:var(--brand)}
+.h-chg{background:var(--brand)}.h-new{background:var(--brand-soft);outline:1px solid var(--brand)}.h-same{background:var(--track)}.h-none{outline:1px dashed var(--line);outline-offset:-1px}
+.drb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-inline-start:3px solid var(--brand)}
+/* editor cards */
+.edbar{position:sticky;top:0;z-index:12;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:10px 0;border-bottom:1px solid var(--line)}
+.edt{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dpick{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 3px 3px 10px;font-weight:600}
+.dpick input{border:0;font:500 15px var(--f-num)}
+.prog{display:flex;align-items:center;gap:10px;min-width:220px;flex:1;max-width:380px}
+.prog .pt{flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden;position:relative}
+.prog .pt i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--good);transition:width .3s}
+.edwrap{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:16px;align-items:start}
+.cards{display:flex;flex-direction:column;gap:14px}
+.pc{background:var(--surface);border:1px solid var(--line);border-inline-start:5px solid var(--line);border-radius:10px;transition:box-shadow .18s,border-color .18s,transform .18s;scroll-margin-top:90px}
+.pc.st-chg{border-inline-start-color:var(--good)}.pc.st-new{border-inline-start-color:var(--brand)}
+.pc:focus-within{border-color:var(--brand);border-inline-start-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft),0 10px 28px rgba(11,92,142,.16);transform:translateY(-2px)}
+.pc:focus-within .pch{background:var(--brand-soft)}
+.pch{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line2);border-radius:10px 10px 0 0;transition:background .18s}
+.pch .no{width:28px;height:28px;border-radius:50%;background:var(--slate);color:var(--surface);display:grid;place-items:center;font:600 13px var(--f-num);flex:none}
+.pc:focus-within .pch .no{background:var(--brand);color:var(--brand-ink)}
+.pname{flex:1;border:0!important;background:transparent!important;font-size:17px!important;font-weight:700;padding:4px 6px!important}
+.pname:focus{outline:none;border-bottom:2px solid var(--brand)!important}
+.stb{font-size:12px;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.stb.st-same{background:var(--surface2);color:var(--ink3)}.stb.st-chg{background:var(--good-soft);color:var(--good);font-weight:600}.stb.st-new{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.pch .act{display:flex;gap:2px}
+.pcm{display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:10px;padding:10px 14px 0}
+.pcu{padding:10px 14px}
+.pcu textarea{font-size:14.5px;line-height:1.55;min-height:84px}
+.pc:focus-within textarea:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.prev{margin-top:6px;font-size:13px}.prev summary{cursor:pointer;color:var(--ink2)}
+.prev .pvt{white-space:pre-line;background:var(--surface2);border-radius:6px;padding:8px 10px;margin:6px 0;color:var(--ink2)}
+.pcf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:10px 14px 12px;border-top:1px dashed var(--line2)}
+.pcf .hrs{display:flex;gap:8px}.pcf .hrs input{width:90px;text-align:end;font-family:var(--f-num)}
+.pcf .hbw{flex:1;min-width:200px;padding-bottom:8px}
+.hlc{border-inline-start-color:var(--warn)}.hlc .no{background:var(--warn)}
+.addp{align-self:flex-start;border-style:dashed}
+.jump{position:sticky;top:84px;max-height:calc(100vh - 110px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.jump button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:start;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px}
+.jump button:hover{background:var(--surface2)}.jump button.on{background:var(--brand);color:var(--brand-ink)}
+.jump button i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line)}
+.jump button.st-chg i{background:var(--good)}.jump button.st-new i{background:var(--brand)}
+.jump button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1000px){.edwrap{grid-template-columns:minmax(0,1fr)}.jump{display:none}.pcm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dpick .ic,.btn .ic{width:18px;height:18px;vertical-align:-4px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.dpick{position:relative}.dpick #edDateT{border:0;width:118px;font:500 15px var(--f-num);direction:ltr;text-align:center;background:transparent}
+.dpick #edDateT.bad{outline:2px solid var(--bad);border-radius:4px}
+
+/* project page */
+.crumbs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.crumbs a{color:var(--brand)}
+.btn.back{font-weight:500;border-color:var(--brand);color:var(--brand)}
+.btn.back:hover{background:var(--brand-soft)}
+.phead{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px 0;box-shadow:var(--shadow)}
+.pt1{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;justify-content:space-between}
+.phead h1{font-size:28px;margin:6px 0 4px}
+.pmeta{display:flex;flex-wrap:wrap;gap:6px}
+.pacts{display:flex;flex-wrap:wrap;gap:8px}
+.pnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line2)}
+.ptabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+.ptabs button{border:0;background:none;padding:10px 16px 12px;cursor:pointer;font-size:14.5px;color:var(--ink2);border-bottom:3px solid transparent;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ptabs button:hover{color:var(--ink);background:var(--surface2);border-radius:6px 6px 0 0}
+.ptabs button[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+.ptabs .cnt{font:11px var(--f-num);background:var(--surface2);border-radius:999px;padding:1px 7px;color:var(--ink2)}
+.ptabs button[aria-selected=true] .cnt{background:var(--brand-soft);color:var(--brand)}
+.ptab-body{display:flex;flex-direction:column;gap:14px}
+.pgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.lastupd{border-inline-start:4px solid var(--brand)}
+.utext{white-space:pre-line;font-size:14.5px;line-height:1.6;margin-top:8px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bigbar .hb .t{height:16px;border-radius:8px}.bigbar .hb .t i{border-radius:8px}.bigbar .hb .v{font-size:16px;min-width:52px}
+.bigbar{margin:6px 0 12px}
+.hnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hnums div{background:var(--surface2);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
+.hnums span{font-size:12px;color:var(--ink2)}.hnums b{font-size:20px;font-weight:500;text-align:end}
+.fc{margin-top:10px;font-size:13px;color:var(--ink2)}
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+.strip .sc{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:11px var(--f-num);color:var(--ink3)}
+.strip .sc[disabled]{cursor:default}
+.strip .sc i{width:100%;height:28px;border-radius:5px;display:block}
+.strip .sc.h-chg i{background:var(--brand)}.strip .sc.h-new i{background:var(--brand-soft);outline:1px solid var(--brand)}.strip .sc.h-same i{background:var(--track)}.strip .sc.h-none i{outline:1px dashed var(--line);outline-offset:-1px}
+.strip .sc:not([disabled]):hover i{outline:2px solid var(--ink);outline-offset:1px}
+.strip .sc.h-chg,.strip .sc.h-new,.strip .sc.h-same,.strip .sc.h-none{background:none;outline:0}
+.runs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.runs li{display:flex;align-items:center;gap:10px}
+.tlbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0}
+.tcards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.tcard{background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--brand);border-radius:10px;padding:12px 14px}
+.tcard.same{border-inline-start-color:var(--line);background:var(--surface2)}
+.tch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+/* clickable rows hint */
+tbody tr.click td.nm{position:relative;padding-inline-end:28px}
+tbody tr.click td.nm::after{content:"פתח ←";position:absolute;inset-inline-end:6px;top:7px;font-size:11px;font-weight:500;color:var(--brand);opacity:0;transition:opacity .15s}
+tbody tr.click:hover td.nm::after{opacity:1}
+tbody tr.click:hover td.nm{color:var(--brand)}
+a[data-proj]{color:var(--brand);text-decoration:none;border-bottom:1px dotted var(--brand)}
+</style></head><body>
+<div id="app"></div><div class="tip" id="tip"></div>
+<script>
+const INF = "data:image/png;base64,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";
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null || isNaN(n) ? '' : (Math.round(n * 10) / 10).toLocaleString('he-IL');
+const LRI = '\u2066', PDI = '\u2069';
+const dd = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${LRI}${d}/${m}/${y.slice(2)}${PDI}`; };
+const dlong = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${LRI}${d}/${m}/${y}${PDI}`; };
+const dmy = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+const parseDmy = v => { const m = String(v).trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/); if (!m) return null; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3], mo = +m[2], d = +m[1]; const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null; return dt.toISOString().slice(0, 10); };
+const durM = (a, b) => Math.max(0, Math.round(days(a, b) / 30.44));
+const durTxt = (a, b) => { const d = days(a, b); if (d < 7) return 'ישיבה אחת'; if (d < 25) return `${Math.round(d / 7)} שבועות`; const m = durM(a, b); if (m < 12) return m === 1 ? 'חודש' : `${m} חודשים`; const y = Math.floor(m / 12), r = m % 12; return `${y === 1 ? 'שנה' : y === 2 ? 'שנתיים' : y + ' שנים'}${r ? ` ו־${r === 1 ? 'חודש' : r + ' חודשים'}` : ''}`; };
+const WD = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+const wday = iso => iso ? 'יום ' + WD[new Date(iso + 'T12:00:00').getDay()] : '';
+const days = (a, b) => (new Date(b) - new Date(a)) / 864e5;
+const hkey = s => { let h = 5381; for (const c of s) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return 'p' + h.toString(36); };
+const fname = f => String(f || '').split('/').pop().replace(/\.docx$/i, '').trim();
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const ICON = {
+  dashboard: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  current: '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
+  projects: '<path d="M3 7h6l2 2h10v10H3z"/>',
+  meetings: '<path d="M7 3v4M17 3v4M3 9h18M5 5h14v16H5z"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'
+};
+const ico = k => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+
+/* ---------- state ---------- */
+const S = { H: null, dbm: {}, cfg: null, pv: {}, view: 'dashboard', arg: null, db: null, dl: null, backend: 'loading', readonly: false,
+  ui: { q: '', lead: '', svc: '', sort: null, sdir: 1, pq: '', pstat: 'active', sq: '', syear: '', drawer: null, dq: '' }, draft: null };
+let MEET = [], PROJ = new Map(), LATEST = null;
+
+const BUILTIN = [
+  { id: 'idx', label: '#', n: 1 },
+  { id: 'name', label: 'פרויקט' },
+  { id: 'num', label: 'מס׳ פרויקט', n: 1 },
+  { id: 'lead', label: 'מוביל' },
+  { id: 'mentor', label: 'מנחה' },
+  { id: 'svc', label: 'שירות' },
+  { id: 'upd', label: 'עדכון' },
+  { id: 'notes', label: 'הערות' },
+  { id: 'b', label: 'תוקצב (ש׳)', n: 1 },
+  { id: 'u', label: 'מומש (ש׳)', n: 1 },
+  { id: 'r', label: 'יתרה (ש׳)', n: 1 },
+  { id: 'pct', label: 'ניצול שעות' },
+  { id: 'burn', label: 'מומש ב־4 שבועות', n: 1 },
+  { id: 'since', label: 'בדיון מאז', n: 1 },
+  { id: 'dur', label: 'משך בסטטוס' },
+  { id: 'cnt', label: 'ישיבות', n: 1 },
+  { id: 'hrs', label: 'שעות (טקסט מקור)' }
+];
+const DEF_CFG = { order: BUILTIN.map(c => c.id), hidden: ['notes', 'burn', 'since', 'dur', 'cnt', 'hrs'], labels: {}, custom: [] };
+
+/* ---------- storage ---------- */
+const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('es-' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('es-' + k, JSON.stringify(v)); } catch (e) {} } };
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+async function dbWrite(path, data) {
+  if (S.db && !S.readonly) {
+    try { await S.db.doc(path).set(data); return true; }
+    catch (e) {
+      if (e && e.code === 'invalid_argument') { S.readonly = true; toast('אין לך הרשאת עריכה — השינוי נשמר רק בדפדפן שלך'); }
+      else if (e && e.code === 'quota_exceeded') toast('האחסון המשותף מלא — לא נשמר');
+      else toast('השמירה נכשלה, נסו שוב');
+    }
+  }
+  const loc = LS.get('local', {}); loc[path] = data; LS.set('local', loc); return false;
+}
+async function dbDelete(path) {
+  if (S.db && !S.readonly) { try { await S.db.doc(path).delete(); } catch (e) { toast('המחיקה נכשלה'); } }
+  const loc = LS.get('local', {}); delete loc[path]; LS.set('local', loc);
+}
+function applyLocal() {
+  const loc = LS.get('local', {});
+  for (const [p, v] of Object.entries(loc)) {
+    if (p.startsWith('meetings/')) S.dbm[v.date] = S.dbm[v.date] || v;
+    else if (p === 'settings/columns') S.cfg = S.cfg || v;
+    else if (p.startsWith('projvals/')) S.pv[p.slice(9)] = S.pv[p.slice(9)] || v;
+  }
+}
+
+/* ---------- model ---------- */
+function rebuild() {
+  const H = S.H, P = H.projects, F = H.fields;
+  const byDate = new Map();
+  H.meetings.forEach((m, i) => byDate.set(m.date, { date: m.date, file: m.file, hl: m.hl, src: 'hist', rows: [] }));
+  for (const r of H.rows) {
+    const m = byDate.get(H.meetings[r[0]].date), p = P[r[1]];
+    m.rows.push({ name: p.name, num: p.num, lead: r[2], mentor: r[3], svc: r[4], upd: r[5], notes: r[6], hrs: r[7], sub: r[8], b: r[9], u: r[10], r: r[11], hourly: !!r[12] });
+  }
+  for (const [d, m] of Object.entries(S.dbm)) {
+    if (!m || !Array.isArray(m.rows)) continue;
+    const prev = byDate.get(d);
+    byDate.set(d, { date: d, file: prev ? prev.file : '', hl: Array.isArray(m.hl) ? m.hl : [], src: 'db', edited: !!prev, rows: m.rows.map(x => ({ ...x })) });
+  }
+  MEET = [...byDate.values()].sort((a, b) => a.date < b.date ? -1 : 1);
+  MEET.forEach((m, i) => { m.i = i; m.rows.forEach((r, j) => { r.idx = j + 1; if (r.b != null && r.u != null && r.r == null) r.r = r.b - r.u; }); });
+  PROJ = new Map();
+  const meta = new Map(P.map(p => [p.name, p]));
+  for (const m of MEET) for (const r of m.rows) {
+    if (!r.name) continue;
+    let p = PROJ.get(r.name);
+    if (!p) { const mt = meta.get(r.name); p = { name: r.name, num: mt ? mt.num : '', aliases: mt ? mt.aliases : [], ent: [] }; PROJ.set(r.name, p); }
+    if (r.num) p.num = r.num;
+    p.ent.push({ m, r });
+  }
+  LATEST = MEET[MEET.length - 1];
+  for (const p of PROJ.values()) {
+    p.first = p.ent[0].m.date; p.last = p.ent[p.ent.length - 1].m.date; p.n = p.ent.length;
+    p.active = p.last === LATEST.date;
+    const lr = p.ent[p.ent.length - 1].r; p.lr = lr;
+    const hb = [...p.ent].reverse().find(e => e.r.b != null || e.r.u != null); p.hb = hb ? hb.r : null;
+    if (!p.num) p.num = lr.num || '';
+  }
+}
+function meetingBefore(date, gapDays) { let best = null; for (const m of MEET) if (days(m.date, date) >= gapDays) best = m; return best; }
+function burn(name, m, gap = 28) {
+  const p = PROJ.get(name); if (!p) return null;
+  const cur = [...p.ent].reverse().find(e => e.m.date <= m.date && e.r.u != null); if (!cur) return null;
+  const old = [...p.ent].reverse().find(e => days(e.m.date, cur.m.date) >= gap && e.r.u != null);
+  return old ? cur.r.u - old.r.u : null;
+}
+const pctOf = r => r && r.b ? r.u / r.b : null;
+function lvl(r) {
+  const p = pctOf(r); if (p == null) return null;
+  if (p > 1 || (r.r != null && r.r < 0)) return 'over'; if (p >= .85) return 'near'; if (p >= .7) return 'mid'; return 'ok';
+}
+const status = r => { const l = lvl(r); return l === 'mid' ? 'ok' : l; };
+const LVTXT = { ok: 'תקין', mid: 'מתקרב', near: 'קרוב למיצוי', over: 'חריגה' };
+function hbar(r, o = {}) {
+  const p = pctOf(r); if (p == null) return '';
+  const l = lvl(r), w = Math.min(100, p * 100);
+  return `<div class="hb lv-${l}${o.small ? ' sm' : ''}" title="${esc(`ניצול ${Math.round(p * 100)}% · ${LVTXT[l]}${r.b != null ? ` · מומש ${fmt(r.u)} מתוך ${fmt(r.b)}` : ''}`)}"><span class="t"><i style="width:${w}%"></i>${[70, 85].map(x => `<b class="tick" style="inset-inline-start:${x}%"></b>`).join('')}</span><span class="v">${Math.round(p * 100)}%</span>${l === 'over' && !o.small ? '<span class="pill bad">חריגה</span>' : ''}</div>`;
+}
+function draftBanner() {
+  const d = LS.get('draft', null); if (!d || S.view === 'edit') return '';
+  return `<div class="notice drb"><b>יש טיוטת ישיבה שלא נשמרה</b> (${wday(d.date)}, ${dlong(d.date)} · ${d.rows.length} פרויקטים) <span class="tools"><button class="btn sm pri" data-a="resume">המשך לערוך</button><button class="btn sm danger" data-a="dropdraft">מחק טיוטה</button></span></div>`;
+}
+function cell(col, r, m) {
+  const p = PROJ.get(r.name) || { n: 0, first: '' };
+  switch (col.id) {
+    case 'idx': return r.idx;
+    case 'name': return r.name; case 'num': return r.num || p.num || '';
+    case 'pct': return pctOf(r); case 'burn': return burn(r.name, m);
+    case 'since': return p.first; case 'cnt': return p.n; case 'dur': return p.first ? days(p.first, p.last) : null;
+    default:
+      if (col.custom) { const v = (S.pv[hkey(r.name)] || {}).values || {}; return v[col.id] ?? ''; }
+      return r[col.id];
+  }
+}
+function cols() {
+  const cfg = S.cfg || DEF_CFG;
+  const all = [...BUILTIN, ...(cfg.custom || []).map(c => ({ ...c, custom: true, n: c.type === 'number' ? 1 : 0 }))];
+  const byId = new Map(all.map(c => [c.id, c]));
+  const order = [...(cfg.order || []).filter(id => byId.has(id)), ...all.map(c => c.id).filter(id => !(cfg.order || []).includes(id))];
+  return order.map(id => ({ ...byId.get(id), label: (cfg.labels || {})[id] || byId.get(id).label, hidden: (cfg.hidden || []).includes(id) }));
+}
+
+/* ---------- rail ---------- */
+const VIEWS = [['dashboard', 'לוח בקרה'], ['current', 'סטטוס נוכחי'], ['projects', 'פרויקטים'], ['meetings', 'ישיבות'], ['search', 'חיפוש בהיסטוריה']];
+function rail() {
+  const cnt = { current: LATEST ? LATEST.rows.length : '', projects: PROJ.size, meetings: MEET.length };
+  const be = S.backend === 'db' ? (S.readonly ? ['local', 'צפייה בלבד — שינויים נשמרים מקומית'] : ['', 'שמירה משותפת לצוות']) : S.backend === 'loading' ? ['local', 'מתחבר לאחסון…'] : ['local', 'שמירה בדפדפן זה בלבד'];
+  return `<nav class="rail" aria-label="ניווט">
+    <div class="logo"><b>ENGINISTATUS</b><img class="inf" src="${INF}" alt=""><span class="pw">Powered by Enginity</span></div>
+    <div class="phase">סטטוס פרויקטים שבועי</div>
+    <ul class="steps">${VIEWS.map(([v, l]) => `<li><button data-go="${v}" aria-current="${S.view === v || (v === 'meetings' && S.view === 'meeting') || (v === 'projects' && S.view === 'project') || (v === 'current' && S.view === 'edit')}">${ico(v)}<span class="lbl">${l}</span><span class="cnt">${cnt[v] ?? ''}</span></button></li>`).join('')}</ul>
+    <div class="rail-foot">
+      <span>ישיבה אחרונה: <b class="num">${LATEST ? dlong(LATEST.date) : ''}</b></span>
+      <span>היסטוריה מאז <span class="num">${MEET[0] ? dlong(MEET[0].date) : ''}</span></span>
+      <span class="save ${be[0]}"><i></i>${be[1]}</span>
+    </div></nav>`;
+}
+
+/* ---------- dashboard ---------- */
+const PERIODS = [['3', '3 חודשים'], ['6', '6 חודשים'], ['12', 'שנה'], ['all', 'הכול']];
+function periodStart() { const p = S.ui.dper || '12'; if (p === 'all') return MEET[0].date; const d = new Date(LATEST.date); d.setMonth(d.getMonth() - +p); return d.toISOString().slice(0, 10); }
+const leadOf = r => (r.lead || '').split(/[\s/,+]+|\sו/)[0] || 'לא צוין';
+function dashRows() { const u = S.ui; return LATEST.rows.filter(r => (!u.dlead || leadOf(r) === u.dlead) && (!u.dsvc || (r.svc || 'לא צוין') === u.dsvc)); }
+function forecast(r) {
+  const p = PROJ.get(r.name); if (!p || r.u == null) return null;
+  const old = [...p.ent].reverse().find(e => e.m.date < LATEST.date && e.r.u != null && days(e.m.date, LATEST.date) >= 21 && days(e.m.date, LATEST.date) <= 70)
+    || [...p.ent].reverse().find(e => e.m.date < LATEST.date && e.r.u != null && days(e.m.date, LATEST.date) >= 7);
+  if (!old) return { rate: null };
+  const wk = days(old.m.date, LATEST.date) / 7, rate = (r.u - old.r.u) / wk;
+  const rem = r.r != null ? r.r : (r.b != null ? r.b - r.u : null);
+  if (rem == null || !(rate > 0)) return { rate: rate > 0 ? rate : 0, rem };
+  const weeks = rem / rate; const d = new Date(LATEST.date); d.setDate(d.getDate() + Math.round(weeks * 7));
+  return { rate, rem, weeks, date: d.toISOString().slice(0, 10) };
+}
+function weeklyBurn(m) {
+  let s = 0, any = false;
+  for (const r of m.rows) { if (r.u == null) continue; const p = PROJ.get(r.name); const i = p.ent.findIndex(e => e.m === m); const prev = p.ent.slice(0, i).reverse().find(e => e.r.u != null); if (prev) { const d = r.u - prev.r.u; if (d > 0 && d < 400) { s += d; any = true; } } }
+  return any ? s : null;
+}
+function activity(name, n = 12) {
+  const ms = MEET.slice(-n), p = PROJ.get(name);
+  return ms.map(m => { const i = p.ent.findIndex(e => e.m === m); if (i < 0) return { m, s: 'none' }; if (i === 0) return { m, s: 'new' }; return { m, s: (p.ent[i].r.upd || '') === (p.ent[i - 1].r.upd || '') ? 'same' : 'chg' }; });
+}
+function staleWeeks(name) { const a = activity(name, 26).filter(x => x.s !== 'none').reverse(); let k = 0; for (const x of a) { if (x.s === 'same') k++; else break; } return k; }
+function dashboard() {
+  const L = LATEST, u = S.ui, all = L.rows, rows = dashRows();
+  const prev = meetingBefore(L.date, 28);
+  const withB = rows.filter(r => r.b);
+  const sumB = withB.reduce((a, r) => a + r.b, 0), sumU = withB.reduce((a, r) => a + (r.u || 0), 0);
+  const over = rows.filter(r => lvl(r) === 'over'), near = rows.filter(r => lvl(r) === 'near');
+  const fc = rows.map(r => ({ r, f: forecast(r) })).filter(x => x.r.b || x.r.u != null);
+  const rateSum = fc.reduce((a, x) => a + (x.f && x.f.rate || 0), 0);
+  const soon = fc.filter(x => x.f && x.f.weeks != null && x.f.weeks <= 6);
+  const stale = rows.map(r => ({ r, k: staleWeeks(r.name) })).filter(x => x.k >= 3).sort((a, b) => b.k - a.k);
+  const plist = [...PROJ.values()], yrs = [...new Set(MEET.map(m => m.date.slice(0, 4)))];
+  const recentNew = plist.filter(p => days(p.first, L.date) <= 56).sort((a, b) => a.first < b.first ? 1 : -1);
+  const dropped = plist.filter(p => !p.active && days(p.last, L.date) <= 56).sort((a, b) => a.last < b.last ? 1 : -1);
+  const leads = [...new Set(all.map(leadOf))].sort(), svcs = [...new Set(all.map(r => r.svc || 'לא צוין'))].sort();
+  const byLead = {}; rows.forEach(r => { const k = leadOf(r); byLead[k] = byLead[k] || { n: 0, rem: 0 }; byLead[k].n++; byLead[k].rem += Math.max(0, r.r ?? 0); });
+  const bySvc = {}; rows.forEach(r => { const k = r.svc || 'לא צוין'; bySvc[k] = (bySvc[k] || 0) + 1; });
+  const dAct = prev ? all.length - prev.rows.length : null;
+  const yearStats = yrs.map(y => { const ms = MEET.filter(m => m.date.startsWith(y)); return { y, ms: ms.length, np: plist.filter(p => p.first.startsWith(y)).length, cl: plist.filter(p => !p.active && p.last.startsWith(y)).length, avg: ms.reduce((a, m) => a + m.rows.length, 0) / ms.length }; });
+  const fsort = u.fsort || 'weeks';
+  const fcs = fc.slice().sort((a, b) => {
+    const g = x => fsort === 'pct' ? -(pctOf(x.r) ?? -1) : fsort === 'rate' ? -(x.f && x.f.rate || 0) : (x.f && x.f.weeks != null ? x.f.weeks : 1e9);
+    return g(a) - g(b);
+  });
+  const title = over.length ? `${all.length} פרויקטים פעילים · ${over.length} בחריגת שעות` : soon.length ? `${all.length} פרויקטים פעילים · ${soon.length} צפויים למצות שעות תוך 6 שבועות` : `${all.length} פרויקטים פעילים · השעות בשליטה`;
+  const flt = u.dlead || u.dsvc;
+  return `<div class="head"><div><h1>${esc(title)}</h1><p>נכון לישיבה של ${wday(L.date)}, ${dlong(L.date)} · ${MEET.length} ישיבות מתועדות מאז ${dlong(MEET[0].date)}</p></div>
+    <div class="tools"><button class="btn" data-go="current">לטבלת הסטטוס</button><button class="btn pri" data-a="newmeet">+ ישיבה חדשה</button></div></div>
+  ${draftBanner()}
+  <div class="dfilters"><span class="small muted">תקופה לגרפים:</span>${PERIODS.map(([k, l]) => `<button class="chip" data-dper="${k}" aria-pressed="${(u.dper || '12') === k}">${l}</button>`).join('')}
+    <span class="sep"></span><select id="dlead" aria-label="מוביל"><option value="">כל המובילים</option>${leads.map(l => `<option ${u.dlead === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <select id="dsvc" aria-label="סוג שירות"><option value="">כל סוגי השירות</option>${svcs.map(l => `<option ${u.dsvc === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    ${flt ? `<button class="btn sm ghost" data-a="dclr">נקה סינון</button><span class="pill brand">מוצגים ${rows.length} מתוך ${all.length}</span>` : ''}</div>
+  <div class="kpis">
+    <div class="kpi"><span>פרויקטים פעילים</span><b>${rows.length}</b><small>${flt ? 'לפי הסינון' : dAct == null ? '' : `${dAct >= 0 ? '+' : ''}${dAct} לעומת ${dd(prev.date)}`}</small></div>
+    <div class="kpi"><span>שעות שתוקצבו</span><b>${fmt(sumB)}</b><small>${withB.length} פרויקטים עם תקציב</small></div>
+    <div class="kpi"><span>מומש מתוך התקציב</span><b>${fmt(sumU)}</b><div style="margin-top:4px">${hbar({ b: sumB, u: sumU }, { small: 1 })}</div></div>
+    <div class="kpi"><span>קצב שעות שבועי</span><b>${fmt(rateSum)}</b><small>ממוצע 3–10 שבועות אחרונים</small></div>
+    <div class="kpi ${over.length ? 'bad' : ''}"><span>חריגה / קרוב למיצוי</span><b>${over.length} / ${near.length}</b><small>מעל 100% / מעל 85%</small></div>
+    <div class="kpi ${soon.length ? 'warnk' : ''}"><span>ימוצו תוך 6 שבועות</span><b>${soon.length}</b><small>לפי הקצב הנוכחי</small></div>
+    <div class="kpi"><span>עדכון לא השתנה</span><b>${stale.length}</b><small>3 ישיבות ומעלה ברצף</small></div>
+  </div>
+  <div class="grid g2">
+    <div class="panel"><h2>פרויקטים פעילים לאורך זמן</h2><p class="sub">מספר הפרויקטים בכל ישיבה. לחיצה על נקודה פותחת את הישיבה.</p><div class="fig" id="figAct"></div></div>
+    <div class="panel"><h2>שעות שמומשו בכל שבוע</h2><p class="sub">סך הגידול ב״מומש״ בין ישיבה לישיבה, בכל הפרויקטים.</p><div class="fig" id="figBurn"></div></div>
+  </div>
+  <div class="panel"><div class="ph"><div><h2>צפי מיצוי שעות</h2><p class="sub">קצב המימוש בשבועות האחרונים, והמועד המשוער שבו התקציב ייגמר. לחיצה פותחת את הפרויקט.</p></div>
+    <div class="filters"><span class="small muted">מיון:</span>${[['weeks', 'הכי קרוב למיצוי'], ['pct', '% ניצול'], ['rate', 'קצב שבועי']].map(([k, l]) => `<button class="chip" data-fsort="${k}" aria-pressed="${fsort === k}">${l}</button>`).join('')}</div></div>
+    <div class="legend"><span><i class="sw lv-ok"></i>עד 70%</span><span><i class="sw lv-mid"></i>70%–85%</span><span><i class="sw lv-near"></i>85%–100% (פועם)</span><span><i class="sw lv-over"></i>חריגה</span></div>
+    ${fcs.length ? `<div class="tw" style="max-height:none"><table class="fct"><thead><tr><th style="cursor:default">פרויקט</th><th style="cursor:default">מוביל</th><th style="cursor:default;min-width:220px">ניצול</th><th class="n" style="cursor:default">מומש / תוקצב</th><th class="n" style="cursor:default">קצב לשבוע</th><th class="n" style="cursor:default">שבועות שנותרו</th><th class="n" style="cursor:default">מיצוי משוער</th></tr></thead><tbody>
+    ${fcs.map(({ r, f }) => `<tr class="click" data-row="${esc(r.name)}"><td class="nm">${esc(r.name)}</td><td>${esc(r.lead)}</td><td>${r.b ? hbar(r) : r.hourly ? '<span class="pill">שעתי</span>' : '<span class="muted small">אין תקציב</span>'}</td><td class="n">${LRI}${fmt(r.u)}${r.b ? ' / ' + fmt(r.b) : ''}${PDI}</td><td class="n">${f && f.rate != null ? fmt(f.rate) : '—'}</td><td class="n">${f && f.weeks != null ? `<span class="pill ${f.weeks <= 2 ? 'bad' : f.weeks <= 6 ? 'warn' : ''}">${f.weeks < 0 ? 'חרג' : f.weeks > 260 ? 'מעל 5 שנים' : fmt(f.weeks)}</span>` : '—'}</td><td class="n">${f && f.date && f.weeks >= 0 && f.weeks <= 260 ? dlong(f.date) : r.r != null && r.r < 0 ? '<span class="pill bad">כבר חרג</span>' : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">אין נתוני שעות</div>'}
+    ${rows.filter(r => r.hourly).length ? `<p class="small muted" style="margin:8px 0 0">בתמחור שעתי (ללא תקציב): ${rows.filter(r => r.hourly).map(r => esc(r.name)).join(', ')}</p>` : ''}
+  </div>
+  <div class="panel"><h2>מפת פעילות – 12 הישיבות האחרונות</h2><p class="sub">האם העדכון של כל פרויקט השתנה מהישיבה הקודמת. עוזר לזהות פרויקטים ש״נתקעו״.</p>
+    <div class="legend"><span><i class="sw" style="background:var(--brand)"></i>עדכון חדש</span><span><i class="sw" style="background:var(--brand-soft);border:1px solid var(--brand)"></i>נכנס לסטטוס</span><span><i class="sw" style="background:var(--track)"></i>ללא שינוי</span><span><i class="sw" style="border:1px dashed var(--line)"></i>לא הופיע</span></div>
+    <div class="tw" style="max-height:none"><table class="heat"><thead><tr><th style="cursor:default">פרויקט</th>${MEET.slice(-12).reverse().map(m => `<th class="hc" style="cursor:default" data-meet="${m.date}" title="${dlong(m.date)}">${dd(m.date).replace(/\/\d\d(?=⁩)/, '')}</th>`).join('')}<th class="n" style="cursor:default">ללא שינוי</th></tr></thead><tbody>
+    ${rows.map(r => { const a = activity(r.name), k = staleWeeks(r.name); return `<tr><td class="nm click" data-proj="${esc(r.name)}">${esc(r.name)}</td>${[...a].reverse().map(x => `<td class="hcell"><i class="h-${x.s}" title="${esc(r.name)} · ${dlong(x.m.date)} · ${{ none: 'לא הופיע', new: 'נכנס לסטטוס', same: 'ללא שינוי', chg: 'עדכון חדש' }[x.s]}"></i></td>`).join('')}<td class="n">${k >= 3 ? `<span class="pill warn">${k} ישיבות</span>` : k ? k : ''}</td></tr>`; }).join('')}</tbody></table></div>
+  </div>
+  <div class="grid g3">
+    <div class="panel"><h2>עומס לפי מוביל</h2><p class="sub">פרויקטים פעילים · שעות שנותרו</p>${(() => { const e = Object.entries(byLead).sort((a, b) => b[1].n - a[1].n); const mx = Math.max(1, ...e.map(x => x[1].n)); return e.map(([k, v]) => `<div class="brow" data-lead="${esc(k)}"><span class="lab">${esc(k)}</span><span class="trk"><i style="width:${v.n / mx * 100}%"></i></span><span class="val">${v.n} · ${fmt(v.rem)} ש׳</span></div>`).join(''); })()}</div>
+    <div class="panel"><h2>לפי סוג שירות</h2><p class="sub">פרויקטים פעילים</p>${(() => { const e = Object.entries(bySvc).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...e.map(x => x[1])); return e.map(([k, v]) => `<div class="brow" data-svcf="${esc(k)}"><span class="lab">${esc(k)}</span><span class="trk"><i style="width:${v / mx * 100}%"></i></span><span class="val">${v}</span></div>`).join(''); })()}</div>
+    <div class="panel"><h2>שמונת השבועות האחרונים</h2>
+      <h3 style="margin:6px 0 4px">נכנסו לסטטוס (${recentNew.length})</h3>
+      <ul class="feed">${recentNew.map(p => `<li><span class="d">${dd(p.first)}</span><a href="#" data-proj="${esc(p.name)}">${esc(p.name)}</a>${p.active ? '' : ' <span class="pill">ירד</span>'}</li>`).join('') || '<li class="muted">אין</li>'}</ul>
+      <h3 style="margin:12px 0 4px">ירדו מהסטטוס (${dropped.length})</h3>
+      <ul class="feed">${dropped.map(p => `<li><span class="d">${dd(p.last)}</span><a href="#" data-proj="${esc(p.name)}">${esc(p.name)}</a> <span class="small muted">· ${p.n} ישיבות</span></li>`).join('') || '<li class="muted">אין</li>'}</ul></div>
+  </div>
+  <div class="grid g2">
+    <div class="panel"><h2>סיכום שנתי</h2><p class="sub">פרויקטים חדשים מול פרויקטים שהסתיימו</p>
+      <div class="legend"><span><i class="sw" style="background:var(--brand)"></i>חדשים</span><span><i class="sw" style="background:#D9822B"></i>הסתיימו</span></div>
+      <div class="fig" id="figYear" style="height:200px"></div>
+      <div class="tw" style="max-height:none;margin-top:10px"><table><thead><tr><th style="cursor:default">שנה</th><th class="n" style="cursor:default">ישיבות</th><th class="n" style="cursor:default">ממוצע פעילים</th><th class="n" style="cursor:default">חדשים</th><th class="n" style="cursor:default">הסתיימו</th></tr></thead><tbody>
+      ${yearStats.map(s => `<tr><td class="num">${s.y}</td><td class="n">${s.ms}</td><td class="n">${fmt(s.avg)}</td><td class="n">${s.np}</td><td class="n">${s.cl}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small muted" style="margin:6px 0 0">״הסתיימו״ = לא הופיעו מאז אותה שנה. ${yrs[yrs.length - 1]} חלקית.</p></div>
+    <div class="panel"><h2>עדכונים שלא השתנו</h2><p class="sub">פרויקטים פעילים שהעדכון שלהם זהה ב־3 ישיבות ומעלה ברצף</p>
+      ${stale.length ? `<ul class="feed">${stale.map(x => `<li><span class="pill warn">${x.k} ישיבות</span><a href="#" data-proj="${esc(x.r.name)}">${esc(x.r.name)}</a><span class="small muted">${esc((x.r.upd || '').split('\n')[0].slice(0, 70))}</span></li>`).join('')}</ul>` : '<div class="empty">כל הפרויקטים עודכנו לאחרונה</div>'}</div>
+  </div>
+  <div class="panel"><h2>משך חיי הפרויקטים</h2><p class="sub">מההופעה הראשונה ועד האחרונה בסטטוס. כחול = פעיל כעת.</p>
+    <div class="filters" style="margin-bottom:8px">${[['24', 'שנתיים אחרונות'], ['all', 'הכול']].map(([k, l]) => `<button class="chip" data-gantt="${k}" aria-pressed="${(S.ui.gantt || '24') === k}">${l}</button>`).join('')}</div>
+    <div class="fig tall" id="figGantt"></div></div>`;
+}
+function lineChart(box, pts, opt) {
+  // pts: [{d, v, label}] ; RTL time axis (newest on the left)
+  const tip = $('#tip');
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight, pl = 40, pr = 12, pt = 12, pb = 24;
+    if (!pts.length) { box.innerHTML = '<div class="empty">אין נתונים לתקופה</div>'; return; }
+    const t0 = +new Date(pts[0].d), t1 = Math.max(t0 + 864e5, +new Date(pts[pts.length - 1].d));
+    const mx = Math.max(1, ...pts.map(p => p.v)), st = mx > 200 ? 100 : mx > 60 ? 20 : 5, ymax = Math.ceil(mx / st) * st;
+    const X = d => pl + ((+new Date(d) - t0) / (t1 - t0)) * (W - pl - pr), Y = v => pt + (1 - v / ymax) * (H - pt - pb);
+    let s = '';
+    for (let v = 0; v <= ymax; v += st) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line2)"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+    timeTicks(pts[0].d, pts[pts.length - 1].d).forEach(t => { const x = X(t.d); s += `<line x1="${x}" x2="${x}" y1="${pt}" y2="${H - pb}" stroke="var(--line2)" stroke-dasharray="2 3"/><text x="${x}" y="${H - 6}" text-anchor="middle">${t.l}</text>`; });
+    const P = pts.map(p => [X(p.d), Y(p.v)]);
+    if (opt.bars) { const bw = Math.max(2, Math.min(14, (W - pl - pr) / pts.length * .6)); P.forEach(([x, y], i) => s += `<rect x="${x - bw / 2}" y="${y}" width="${bw}" height="${Y(0) - y}" rx="${Math.min(3, bw / 2)}" fill="var(--brand)"/>`); }
+    else { s += `<path d="M${P.map(p => p.join(',')).join('L')}" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round"/>`; const lp = P[P.length - 1]; s += `<circle cx="${lp[0]}" cy="${lp[1]}" r="4" fill="var(--brand)" stroke="var(--surface)" stroke-width="2"/><text x="${lp[0] - 8}" y="${lp[1] - 8}" text-anchor="end" style="fill:var(--ink);font-weight:600">${fmt(pts[pts.length - 1].v)}</text>`; }
+    s += `<line class="xh" y1="${pt}" y2="${H - pb}" stroke="var(--ink3)" visibility="hidden"/><circle class="xd" r="4" fill="var(--brand)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/><rect class="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent" style="cursor:pointer"/>`;
+    box.innerHTML = `<svg role="img" aria-label="${esc(opt.aria)}" style="direction:ltr">${s}</svg>`;
+    const svg = box.firstChild, hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh'), xd = svg.querySelector('.xd');
+    hit.onmousemove = e => {
+      const r = svg.getBoundingClientRect(), x = e.clientX - r.left; let bi = 0, bd = 1e9; P.forEach((p, i) => { const d = Math.abs(p[0] - x); if (d < bd) { bd = d; bi = i; } });
+      const p = P[bi]; xh.setAttribute('x1', p[0]); xh.setAttribute('x2', p[0]); xh.setAttribute('visibility', 'visible'); xd.setAttribute('cx', p[0]); xd.setAttribute('cy', p[1]); xd.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<b>${wday(pts[bi].d)}, ${dlong(pts[bi].d)}</b><div>${esc(opt.lab(pts[bi].v))}</div><div class="muted small">לחצו לפתיחת הישיבה</div>`;
+      tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 230, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; hit.dataset.date = pts[bi].d;
+    };
+    hit.onmouseleave = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); };
+    hit.onclick = () => { if (hit.dataset.date) go('meeting', hit.dataset.date); };
+  };
+  draw(); new ResizeObserver(draw).observe(box);
+}
+function drawDash() {
+  const box = $('#figAct'); if (!box) return;
+  const from = periodStart(), ms = MEET.filter(m => m.date >= from), u = S.ui;
+  const cnt = m => m.rows.filter(r => (!u.dlead || leadOf(r) === u.dlead) && (!u.dsvc || (r.svc || 'לא צוין') === u.dsvc)).length;
+  lineChart(box, ms.map(m => ({ d: m.date, v: cnt(m) })), { aria: 'מספר פרויקטים פעילים בכל ישיבה', lab: v => `${v} פרויקטים בסטטוס` });
+  lineChart($('#figBurn'), ms.map(m => ({ d: m.date, v: weeklyBurn(m) })).filter(p => p.v != null), { bars: 1, aria: 'שעות שמומשו בכל שבוע', lab: v => `${fmt(v)} שעות מומשו מאז הישיבה הקודמת` });
+  const yb = $('#figYear');
+  const drawY = () => {
+    const plist = [...PROJ.values()], yrs = [...new Set(MEET.map(m => m.date.slice(0, 4)))];
+    const data = yrs.map(y => ({ y, a: plist.filter(p => p.first.startsWith(y)).length, b: plist.filter(p => !p.active && p.last.startsWith(y)).length }));
+    const W = yb.clientWidth, H = yb.clientHeight, pb = 22, pt = 16, mx = Math.max(...data.map(d => Math.max(d.a, d.b))) || 1;
+    const gw = W / data.length, bw = Math.min(26, gw / 3);
+    let s = `<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="var(--line)"/>`;
+    data.forEach((d, i) => {
+      const cx = (i + .5) * gw;
+      [[d.a, 'var(--brand)', 0], [d.b, '#D9822B', 1]].forEach(([v, c, right]) => { const h = v / mx * (H - pb - pt), bx = right ? cx + 1 : cx - 1 - bw;
+        s += `<path d="M${bx},${H - pb} v${-Math.max(0, h - 4)} q0,-4 4,-4 h${bw - 8} q4,0 4,4 v${Math.max(0, h - 4)}z" fill="${c}"/><text x="${bx + bw / 2}" y="${H - pb - h - 4}" text-anchor="middle" style="fill:var(--ink2)">${v}</text>`; });
+      s += `<text x="${cx}" y="${H - 5}" text-anchor="middle">${d.y}</text>`;
+    });
+    yb.innerHTML = `<svg role="img" aria-label="פרויקטים חדשים ושהסתיימו לפי שנה" style="direction:ltr">${s}</svg>`;
+  };
+  drawY(); new ResizeObserver(drawY).observe(yb);
+  drawGantt();
+}
+function drawGantt() {
+  const g = $('#figGantt'); if (!g) return;
+  const tip = $('#tip');
+  const draw = () => {
+    const all = (S.ui.gantt || '24') === 'all';
+    const from = all ? MEET[0].date : (() => { const d = new Date(LATEST.date); d.setMonth(d.getMonth() - 24); return d.toISOString().slice(0, 10); })();
+    const list = [...PROJ.values()].filter(p => p.last >= from).sort((a, b) => a.first < b.first ? -1 : a.first > b.first ? 1 : a.name.localeCompare(b.name));
+    const W = g.clientWidth, lw = Math.min(190, W * .32), rh = 18, pt = 22, H = pt + list.length * rh + 6;
+    const t0 = +new Date(from), t1 = +new Date(LATEST.date) + 7 * 864e5;
+    const X = d => 8 + Math.max(0, (+new Date(d) - t0)) / (t1 - t0) * (W - lw - 20); // time runs left→right, labels on the right
+    let s = '';
+    const y0 = +from.slice(0, 4), y1 = +LATEST.date.slice(0, 4);
+    for (let y = y0; y <= y1; y++) for (const mo of (all ? [1] : [1, 7])) {
+      const dt = `${y}-${String(mo).padStart(2, '0')}-01`; if (dt < from) continue; const x = X(dt);
+      s += `<line x1="${x}" x2="${x}" y1="${pt - 4}" y2="${H}" stroke="var(--line2)"/><text x="${x}" y="${pt - 8}" text-anchor="middle">${mo === 1 ? y : `7/${String(y).slice(2)}`}</text>`;
+    }
+    list.forEach((p, i) => {
+      const y = pt + i * rh, xb = X(p.first < from ? from : p.first), xe = X(p.last) + 3;
+      const w = Math.max(4, xe - xb);
+      s += `<g data-proj="${esc(p.name)}" data-i="${i}" style="cursor:pointer"><rect x="0" y="${y}" width="${W}" height="${rh}" fill="transparent"/><text x="${W - 4}" y="${y + 13}" text-anchor="end" style="fill:var(--ink);font-size:12px">${esc(p.name.length > 26 ? p.name.slice(0, 25) + '…' : p.name)}</text><rect x="${xb}" y="${y + 4}" width="${w}" height="${rh - 8}" rx="3" fill="${p.active ? 'var(--brand)' : 'var(--track)'}" stroke="${p.active ? 'none' : 'var(--ink3)'}" stroke-width=".6"/></g>`;
+    });
+    g.style.height = H + 'px';
+    g.innerHTML = `<svg role="img" aria-label="ציר זמן פרויקטים" style="direction:ltr">${s}</svg>`;
+    g.querySelectorAll('g[data-i]').forEach(el => {
+      const p = list[+el.dataset.i];
+      el.onmousemove = e => { tip.innerHTML = `<b>${esc(p.name)}</b><div class="num">${dlong(p.first)} → ${dlong(p.last)}</div><div>${p.n} ישיבות · ${Math.round(days(p.first, p.last) / 30.4)} חודשים${p.active ? ' · פעיל' : ''}</div>`; tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 240, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; };
+      el.onmouseleave = () => tip.style.display = 'none';
+    });
+  };
+  draw(); new ResizeObserver(draw).observe(g);
+}
+
+/* ---------- status table (current / meeting) ---------- */
+function statusTable(m, opts = {}) {
+  const C = cols().filter(c => !c.hidden);
+  let rows = m.rows.slice();
+  const u = S.ui;
+  if (opts.filters) {
+    const q = u.q.trim();
+    rows = rows.filter(r => (!q || [r.name, r.upd, r.notes, r.lead, r.num].join(' ').includes(q)) && (!u.lead || (r.lead || '').includes(u.lead)) && (!u.svc || r.svc === u.svc));
+    if (u.sort) { const c = C.find(x => x.id === u.sort) || cols().find(x => x.id === u.sort); if (c) rows.sort((a, b) => { const va = cell(c, a, m), vb = cell(c, b, m); if (va == null || va === '') return 1; if (vb == null || vb === '') return -1; return (va > vb ? 1 : va < vb ? -1 : 0) * u.sdir; }); }
+  }
+  const th = C.map(c => `<th class="${c.n ? 'n' : ''}" data-sort="${c.id}">${esc(c.label)}${u.sort === c.id ? `<span class="ar">${u.sdir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('');
+  const td = (c, r) => {
+    const v = cell(c, r, m);
+    if (c.custom && opts.editCustom) {
+      const id = `cv-${hkey(r.name)}-${c.id}`;
+      if (c.type === 'select') return `<td class="ed"><select data-cv="${esc(r.name)}" data-col="${c.id}" id="${id}"><option></option>${(c.options || []).map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></td>`;
+      return `<td class="ed"><input ${c.type === 'number' ? 'type="number" class="n"' : c.type === 'date' ? 'type="date"' : ''} data-cv="${esc(r.name)}" data-col="${c.id}" id="${id}" value="${esc(v)}"></td>`;
+    }
+    if (c.id === 'name') return `<td class="nm">${esc(r.name)}${r.sub ? `<small>${esc(r.sub.split('\n')[0])}</small>` : ''}</td>`;
+    if (c.id === 'pct') { if (v == null) return `<td>${r.hourly ? '<span class="pill">שעתי</span>' : ''}</td>`; return `<td style="min-width:190px">${hbar(r)}</td>`; }
+    if (c.id === 'since') return `<td class="n">${dd(v)}</td>`;
+    if (c.id === 'dur') { const p = PROJ.get(r.name); return `<td style="white-space:nowrap">${p ? durTxt(p.first, p.last) : ''}</td>`; }
+    if (c.id === 'r') return `<td class="n" ${v != null && v < 0 ? 'style="color:var(--bad);font-weight:600"' : ''}>${fmt(v)}</td>`;
+    if (c.n) return `<td class="n">${typeof v === 'number' ? fmt(v) : esc(v)}</td>`;
+    if (['upd', 'notes', 'hrs'].includes(c.id)) return `<td class="pre">${esc(v)}</td>`;
+    if (c.type === 'date') return `<td class="n">${dd(v)}</td>`;
+    return `<td>${esc(v)}</td>`;
+  };
+  if (!rows.length) return `<div class="empty">אין פרויקטים התואמים לסינון</div>`;
+  return `<div class="tw"><table><thead><tr>${th}</tr></thead><tbody>${rows.map(r => `<tr class="click ${S.ui.sel === r.name ? 'sel' : ''} lvr-${lvl(r) || 'na'}" data-row="${esc(r.name)}">${C.map(c => td(c, r)).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function current() {
+  const m = LATEST, u = S.ui;
+  const leads = [...new Set(m.rows.flatMap(r => (r.lead || '').split(/[\s/,]+/)).filter(Boolean))].sort();
+  const svcs = [...new Set(m.rows.map(r => r.svc).filter(Boolean))].sort();
+  const hl = (m.hl || []).filter(h => h.text);
+  return `<div class="head"><div><h1>סטטוס נוכחי</h1><p>${wday(m.date)}, ${dlong(m.date)} · ${m.rows.length} פרויקטים${m.src === 'db' ? ' · נערך באפליקציה' : m.file ? ` · מקור: <bdi>${esc(fname(m.file))}</bdi>` : ''}</p></div>
+    <div class="tools"><button class="btn" data-a="cols">⚙ עמודות</button><button class="btn" data-a="copy">העתק כטבלה</button>${S.dl ? '<button class="btn" data-a="csv">הורד CSV</button>' : ''}${m.src === 'db' ? `<button class="btn" data-a="editmeet" data-d="${m.date}">ערוך ישיבה זו</button>` : ''}<button class="btn pri" data-a="newmeet">+ ישיבה חדשה</button></div></div>
+  ${draftBanner()}
+  ${hl.length ? `<details class="hl" ${LS.get('hlopen', true) ? 'open' : ''} data-a="hltoggle"><summary><b style="display:inline">דגשים כלליים</b></summary>${hl.map(h => esc(h.text)).join('\n')}</details>` : ''}
+  <div class="filters"><input type="search" id="fq" placeholder="חיפוש בטבלה…" value="${esc(u.q)}">
+    <select id="flead"><option value="">כל המובילים</option>${leads.map(l => `<option ${u.lead === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <select id="fsvc"><option value="">כל סוגי השירות</option>${svcs.map(l => `<option ${u.svc === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    ${u.q || u.lead || u.svc || u.sort ? '<button class="btn sm ghost" data-a="clrf">נקה</button>' : ''}
+    <span class="small muted">לחיצה על כותרת ממיינת · לחיצה על שורה פותחת היסטוריה</span></div>
+  <div id="tbl">${statusTable(m, { filters: true, editCustom: true })}</div>`;
+}
+function tableTSV(m, sep) {
+  const C = cols().filter(c => !c.hidden);
+  const q = v => { v = v == null ? '' : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v; v = String(v); return sep === ',' ? `"${v.replace(/"/g, '""')}"` : v.replace(/[\t\n]+/g, ' | '); };
+  return [C.map(c => q(c.label)).join(sep), ...m.rows.map(r => C.map(c => { const v = cell(c, r, m); return q(c.id === 'pct' && v != null ? Math.round(v * 100) + '%' : v); }).join(sep))].join('\n');
+}
+
+/* ---------- columns modal ---------- */
+function colsModal() {
+  const C = cols();
+  return `<div class="modal" id="mdl"><div role="dialog" aria-label="התאמת עמודות"><header><h2>התאמת עמודות</h2><button class="btn ghost" data-a="mclose">✕</button></header>
+  <div class="body"><p class="small muted" style="margin:0">סמנו להצגה, שנו שם, וסדרו בעזרת החצים. ההגדרה ${S.backend === 'db' && !S.readonly ? 'משותפת לכל הצוות' : 'נשמרת בדפדפן זה'}.</p>
+  ${C.map((c, i) => `<div class="colrow ${c.custom ? 'cust' : ''}"><input type="checkbox" data-vis="${c.id}" ${c.hidden ? '' : 'checked'} aria-label="הצג ${esc(c.label)}"><input type="text" data-lbl="${c.id}" value="${esc(c.label)}"><span class="small muted">${c.custom ? ({ text: 'טקסט', number: 'מספר', select: 'רשימה', date: 'תאריך' }[c.type] || '') + ' · מותאם' : 'מובנה'}</span><span class="mv"><button class="btn sm" data-up="${i}" aria-label="למעלה" ${i ? '' : 'disabled'}>▲</button><button class="btn sm" data-dn="${i}" aria-label="למטה" ${i < C.length - 1 ? '' : 'disabled'}>▼</button>${c.custom ? `<button class="btn sm danger" data-delcol="${c.id}" aria-label="מחק">✕</button>` : ''}</span></div>`).join('')}
+  <div class="panel" style="padding:10px 12px"><h3 style="margin-bottom:6px">עמודה חדשה</h3><div class="filters"><input type="text" id="ncName" placeholder="שם העמודה, למשל: שלב / לקוח / סיכון"><select id="ncType"><option value="text">טקסט</option><option value="number">מספר</option><option value="select">רשימה</option><option value="date">תאריך</option></select><input type="text" id="ncOpts" placeholder="אפשרויות לרשימה, מופרדות בפסיק" style="flex:1"><button class="btn" data-a="addcol">הוסף</button></div>
+  <p class="small muted" style="margin:6px 0 0">ערכי עמודות מותאמות נשמרים לכל פרויקט ונערכים ישירות בטבלה.</p></div></div>
+  <footer><button class="btn ghost" data-a="resetcols">איפוס לברירת מחדל</button><button class="btn pri" data-a="mclose">סיום</button></footer></div></div>`;
+}
+async function saveCfg(cfg) { S.cfg = cfg; await dbWrite('settings/columns', cfg); render(); }
+function cfgCopy() { return JSON.parse(JSON.stringify(S.cfg || DEF_CFG)); }
+
+/* ---------- projects ---------- */
+function projects() {
+  const u = S.ui;
+  let list = [...PROJ.values()];
+  if (u.pstat === 'active') list = list.filter(p => p.active); else if (u.pstat === 'closed') list = list.filter(p => !p.active);
+  const q = u.pq.trim(); if (q) list = list.filter(p => (p.name + ' ' + p.num + ' ' + p.aliases.join(' ')).includes(q));
+  const ps = u.psort || 'last', pd = u.pdir || 1;
+  const keyf = { name: p => p.name, num: p => +p.num || 0, lead: p => p.lr.lead || '', svc: p => p.lr.svc || '', first: p => p.first, last: p => p.last, dur: p => days(p.first, p.last), n: p => p.n, hrs: p => p.hb && p.hb.b ? p.hb.u / p.hb.b : -1 };
+  const kf = keyf[ps] || keyf.last, desc = ['last', 'dur', 'n', 'hrs', 'first'].includes(ps);
+  list.sort((a, b) => { const x = kf(a), y = kf(b); const c = x > y ? 1 : x < y ? -1 : a.name.localeCompare(b.name); return (desc ? -c : c) * pd; });
+  return `<div class="head"><div><h1>פרויקטים</h1><p>${PROJ.size} פרויקטים שהופיעו בסטטוס השבועי. לחיצה על כותרת ממיינת, לחיצה על שורה פותחת את הפרויקט.</p></div></div>
+  <div class="filters"><input type="search" id="pq" placeholder="חיפוש שם או מספר…" value="${esc(u.pq)}">${[['active', 'פעילים'], ['closed', 'לא פעילים'], ['all', 'הכול']].map(([k, l]) => `<button class="chip" data-pstat="${k}" aria-pressed="${u.pstat === k}">${l}</button>`).join('')}<span class="small muted">${list.length} מוצגים</span></div>
+  <div class="tw"><table><thead><tr>${[['name', 'פרויקט'], ['num', 'מס׳', 1], ['', 'מצב'], ['lead', 'מוביל אחרון'], ['svc', 'שירות'], ['first', 'הופעה ראשונה', 1], ['last', 'אחרונה', 1], ['dur', 'משך', 1], ['n', 'ישיבות', 1], ['hrs', 'שעות (אחרון ידוע)']].map(([k, l, n]) => `<th class="${n ? 'n' : ''}" ${k ? `data-psort="${k}"` : 'style="cursor:default"'}>${l}${ps === k ? `<span class="ar">${pd > 0 ? '▼' : '▲'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>
+  ${list.map(p => { const h = p.hb; const s = status(h); return `<tr class="click" data-row="${esc(p.name)}"><td class="nm">${esc(p.name)}${p.aliases.length ? `<small>גם: ${esc(p.aliases.slice(0, 3).join(' · '))}</small>` : ''}</td><td class="n">${esc(p.num)}</td><td>${p.active ? '<span class="pill brand">פעיל</span>' : '<span class="pill">לא פעיל</span>'}</td><td>${esc(p.lr.lead)}</td><td>${esc(p.lr.svc)}</td><td class="n">${dd(p.first)}</td><td class="n">${dd(p.last)}</td><td style="white-space:nowrap"><b>${durTxt(p.first, p.last)}</b><div class="small muted">${p.n === 1 ? 'הופעה אחת' : `${Math.round(days(p.first, p.last))} ימים`}</div></td><td class="n">${p.n}</td><td style="min-width:200px">${h && h.b ? `${hbar(h)}<div class="small muted num">${fmt(h.u)}/${fmt(h.b)} ש׳</div>` : h && h.u != null ? `<span class="num small">מומש ${fmt(h.u)}</span>` : ''}</td></tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+function projCtx(name) {
+  const act = LATEST.rows.map(r => r.name).filter(n => PROJ.has(n));
+  const list = act.includes(name) ? act : [...PROJ.values()].sort((a, b) => a.last === b.last ? a.name.localeCompare(b.name) : a.last < b.last ? 1 : -1).map(p => p.name);
+  const i = list.indexOf(name);
+  return { prev: i > 0 ? list[i - 1] : null, next: i >= 0 && i < list.length - 1 ? list[i + 1] : null, pos: i + 1, n: list.length, active: act.includes(name) };
+}
+function leadRuns(p) {
+  const runs = [];
+  for (const e of p.ent) { const l = e.r.lead || 'לא צוין'; const last = runs[runs.length - 1]; if (last && last.l === l) last.to = e.m.date; else runs.push({ l, from: e.m.date, to: e.m.date }); }
+  return runs;
+}
+function projectPage() {
+  const p = PROJ.get(S.arg);
+  if (!p) return `<div class="empty">הפרויקט לא נמצא. <button class="btn" data-go="projects">לרשימת הפרויקטים</button></div>`;
+  const tab = S.ui.ptab || 'overview', ctx = projCtx(p.name), lr = p.lr, last = p.ent[p.ent.length - 1];
+  const back = S.back ? { dashboard: 'ללוח הבקרה', current: 'לסטטוס הנוכחי', projects: 'לרשימת הפרויקטים', meetings: 'לישיבות', meeting: 'לישיבה', search: 'לחיפוש' }[S.back.view] || 'למסך הקודם' : 'לרשימת הפרויקטים';
+  const nUpd = p.ent.filter((e, i) => i === 0 || (e.r.upd || '') !== (p.ent[i - 1].r.upd || '')).length;
+  const tabs = [['overview', 'סקירה', ''], ['timeline', 'ציר זמן עדכונים', p.n], ['hours', 'טבלת שעות', p.ent.filter(e => e.r.u != null).length || '']];
+  return `<nav class="crumbs" aria-label="מיקום"><button class="btn back" data-a="pback">→ חזרה ${back}</button><span class="small muted"><a href="#projects" data-go="projects">פרויקטים</a> › ${esc(p.name)}</span></nav>
+  <header class="phead">
+    <div class="pt1"><div><div class="pmeta">${p.active ? '<span class="pill good">● פעיל</span>' : `<span class="pill">לא פעיל מאז ${dd(p.last)}</span>`}${p.num ? `<span class="pill">מס׳ ${esc(p.num)}</span>` : ''}${lr.svc ? `<span class="pill brand">${esc(lr.svc)}</span>` : ''}</div>
+      <h1>${esc(p.name)}</h1>
+      <div class="small muted">${lr.lead ? `מוביל: <b>${esc(lr.lead)}</b>` : 'מוביל לא צוין'}${lr.mentor ? ` · מנחה: <b>${esc(lr.mentor)}</b>` : ''}${p.aliases.length ? ` · נקרא גם: ${esc(p.aliases.join(' · '))}` : ''}</div></div>
+      <div class="pacts"><button class="btn pri" data-meet="${last.m.date}">${ico('meetings')} לישיבה האחרונה · ${dd(last.m.date)}</button><button class="btn" data-a="copyupd">העתק עדכון אחרון</button></div></div>
+    <div class="pnav">${ctx.prev ? `<button class="btn sm" data-a="pgo" data-p="${esc(ctx.prev)}" title="${esc(ctx.prev)}">→ ${esc(ctx.prev.length > 22 ? ctx.prev.slice(0, 21) + '…' : ctx.prev)}</button>` : '<span></span>'}<span class="small muted">${ctx.active ? `פרויקט ${ctx.pos} מתוך ${ctx.n} פעילים` : `${ctx.pos} מתוך ${ctx.n}`}</span>${ctx.next ? `<button class="btn sm" data-a="pgo" data-p="${esc(ctx.next)}" title="${esc(ctx.next)}">${esc(ctx.next.length > 22 ? ctx.next.slice(0, 21) + '…' : ctx.next)} ←</button>` : '<span></span>'}</div>
+    <div class="ptabs" role="tablist">${tabs.map(([k, l, c]) => `<button role="tab" aria-selected="${tab === k}" data-ptab="${k}">${l}${c !== '' ? `<span class="cnt">${c}</span>` : ''}</button>`).join('')}</div>
+  </header>
+  <section class="ptab-body">${tab === 'timeline' ? projTimeline(p) : tab === 'hours' ? projHours(p) : projOverview(p, nUpd)}</section>`;
+}
+function projOverview(p, nUpd) {
+  const last = p.ent[p.ent.length - 1], hb = p.hb, f = p.active && hb ? forecast(hb) : null;
+  const act = activity(p.name, 12), k = staleWeeks(p.name);
+  const custom = cols().filter(c => c.custom), pv = (S.pv[hkey(p.name)] || {}).values || {};
+  const runs = leadRuns(p).slice(-6).reverse();
+  return `<div class="kpis">
+    <div class="kpi"><span>בסטטוס מאז</span><b>${dlong(p.first)}</b><small>${wday(p.first)}</small></div>
+    <div class="kpi"><span>הופעה אחרונה</span><b>${dlong(p.last)}</b><small>${p.active ? 'בישיבה האחרונה' : 'ירד מהסטטוס'}</small></div>
+    <div class="kpi"><span>ישיבות</span><b>${p.n}</b><small>${nUpd} עדכונים שונים</small></div>
+    <div class="kpi"><span>משך</span><b>${Math.max(1, Math.round(days(p.first, p.last) / 30.4))}</b><small>חודשים</small></div></div>
+  <div class="grid pgrid">
+    <article class="panel lastupd"><div class="ph"><div><h2>העדכון האחרון</h2><p class="sub">${wday(last.m.date)}, ${dlong(last.m.date)}${k >= 2 ? ` · <span class="pill warn">לא השתנה ${k} ישיבות</span>` : ''}</p></div><button class="btn sm" data-ptab="timeline">לכל העדכונים ←</button></div>
+      <div class="meta">${last.r.lead ? `<span class="pill brand">${esc(last.r.lead)}</span>` : ''}${last.r.mentor ? `<span class="pill">מנחה: ${esc(last.r.mentor)}</span>` : ''}</div>
+      <div class="utext">${esc(last.r.upd) || '<span class="muted">אין טקסט עדכון</span>'}</div>${last.r.notes && last.r.notes !== last.r.svc ? `<div class="utext muted small">${esc(last.r.notes)}</div>` : ''}</article>
+    <article class="panel"><div class="ph"><div><h2>שעות</h2><p class="sub">${hb ? `נכון ל־${dlong(([...p.ent].reverse().find(e => e.r === hb) || last).m.date)}` : 'אין נתוני שעות'}</p></div>${hb ? '<button class="btn sm" data-ptab="hours">לטבלת השעות ←</button>' : ''}</div>
+      ${hb && hb.b ? `<div class="bigbar">${hbar(hb)}</div>` : hb && hb.hourly ? '<span class="pill">תמחור שעתי</span>' : ''}
+      ${hb ? `<div class="hnums"><div><span>תוקצב</span><b class="num">${hb.b != null ? fmt(hb.b) : '—'}</b></div><div><span>מומש</span><b class="num">${hb.u != null ? fmt(hb.u) : '—'}</b></div><div><span>יתרה</span><b class="num" ${hb.r != null && hb.r < 0 ? 'style="color:var(--lv-over)"' : ''}>${hb.r != null ? fmt(hb.r) : '—'}</b></div></div>` : '<div class="empty">בעדכונים של הפרויקט לא נמצאו שעות</div>'}
+      ${f && f.rate != null ? `<div class="fc">${f.rate > 0 ? `קצב: <b class="num">${fmt(f.rate)}</b> ש׳ לשבוע${f.weeks != null ? f.weeks < 0 ? ' · <span class="pill bad">כבר חרג</span>' : f.weeks > 260 ? ' · מיצוי בעוד יותר מ־5 שנים' : ` · מיצוי משוער <b>${dlong(f.date)}</b> (${fmt(f.weeks)} שבועות)` : ''}` : 'לא מומשו שעות בשבועות האחרונים'}</div>` : ''}</article>
+  </div>
+  ${p.ent.some(e => e.r.u != null || e.r.b != null) ? `<article class="panel"><div class="ph"><div><h2>שעות לאורך זמן</h2><p class="sub">למעלה: מצטבר. למטה: מה מומש באותו שבוע. ריחוף מציג את המספרים, לחיצה פותחת את הישיבה.</p></div><button class="btn sm" data-ptab="hours">לטבלת השעות המלאה ←</button></div>
+    <div class="legend"><span><i class="sw" style="background:var(--brand)"></i>מומש</span><span><i class="sw" style="background:var(--ink3)"></i>תוקצב (מצטבר: קו מקווקו · שבועי: תוספת תקציב)</span></div><div class="fig" id="figHrs" style="height:380px"></div></article>` : ''}
+  <div class="grid pgrid">
+    <article class="panel"><h2>פעילות ב־12 הישיבות האחרונות</h2><p class="sub">לחיצה על משבצת פותחת את הישיבה</p>
+      <div class="strip">${[...act].reverse().map(x => `<button class="sc h-${x.s}" data-meet="${x.s === 'none' ? '' : x.m.date}" ${x.s === 'none' ? 'disabled' : ''} title="${dlong(x.m.date)} · ${{ none: 'לא הופיע', new: 'נכנס לסטטוס', same: 'ללא שינוי', chg: 'עדכון חדש' }[x.s]}"><i></i><span>${dd(x.m.date).replace(/\/\d\d(?=⁩)/, '')}</span></button>`).join('')}</div>
+      <div class="legend"><span><i class="sw" style="background:var(--brand)"></i>עדכון חדש</span><span><i class="sw" style="background:var(--brand-soft);border:1px solid var(--brand)"></i>נכנס לסטטוס</span><span><i class="sw" style="background:var(--track)"></i>ללא שינוי</span><span><i class="sw" style="border:1px dashed var(--line)"></i>לא הופיע</span></div></article>
+    <article class="panel"><h2>מובילים לאורך הזמן</h2><p class="sub">מהאחרון לראשון</p>
+      <ul class="runs">${runs.map(r => `<li><span class="pill brand">${esc(r.l)}</span><span class="small muted">${dd(r.from)} – ${dd(r.to)}</span></li>`).join('')}</ul></article>
+  </div>
+  <article class="panel"><h2>שדות מותאמים</h2>${custom.length ? `<p class="sub">נשמרים אוטומטית ומופיעים גם כעמודות בסטטוס הנוכחי</p><div class="grid g3" style="gap:10px">${custom.map(c => `<label class="fld"><span>${esc(c.label)}</span>${c.type === 'select' ? `<select data-cv="${esc(p.name)}" data-col="${c.id}"><option></option>${(c.options || []).map(o => `<option ${o === pv[c.id] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input ${c.type === 'number' ? 'type="number"' : c.type === 'date' ? 'type="date"' : ''} data-cv="${esc(p.name)}" data-col="${c.id}" value="${esc(pv[c.id] ?? '')}">`}</label>`).join('')}</div>` : `<p class="sub" style="margin:0">עוד לא הוגדרו שדות. אפשר להוסיף שדה כמו ״שלב״, ״לקוח״ או ״רמת סיכון״ דרך <button class="btn sm" data-a="gocols">⚙ עמודות בסטטוס הנוכחי</button></p>`}</article>`;
+}
+function projTimeline(p) {
+  const q = (S.ui.dq || '').trim(), yr = S.ui.dyear || '', hide = !!S.ui.hideSame;
+  const yrs = [...new Set(p.ent.map(e => e.m.date.slice(0, 4)))].reverse();
+  const items = p.ent.map((e, i) => ({ e, same: i > 0 && (e.r.upd || '') === (p.ent[i - 1].r.upd || '') })).reverse()
+    .filter(x => (!yr || x.e.m.date.startsWith(yr)) && (!hide || !x.same) && (!q || [x.e.r.upd, x.e.r.notes].join(' ').includes(q)));
+  const mark = t => { const e = esc(t); return q ? e.split(esc(q)).join(`<mark>${esc(q)}</mark>`) : e; };
+  return `<div class="filters tlbar"><input type="search" id="dq" placeholder="חיפוש בעדכוני הפרויקט…" value="${esc(q)}">
+    <button class="chip" data-dyear="" aria-pressed="${!yr}">כל השנים</button>${yrs.map(y => `<button class="chip" data-dyear="${y}" aria-pressed="${yr === y}">${y}</button>`).join('')}
+    <button class="chip" data-a="hidesame" aria-pressed="${hide}">${hide ? '✓ ' : ''}הסתר עדכונים שלא השתנו</button><span class="small muted">${items.length} עדכונים</span></div>
+  ${items.length ? `<ol class="tcards">${items.map(({ e, same }) => `<li class="tcard ${same ? 'same' : ''}"><div class="tch"><div><b>${wday(e.m.date)}, ${dlong(e.m.date)}</b>${same ? ' <span class="pill">ללא שינוי מהשבוע הקודם</span>' : ''}</div>
+      <div class="meta">${e.r.lead ? `<span class="pill brand">${esc(e.r.lead)}</span>` : ''}${e.r.svc ? `<span class="pill">${esc(e.r.svc)}</span>` : ''}${e.r.u != null ? `<span class="pill num">${fmt(e.r.u)}${e.r.b ? ' / ' + fmt(e.r.b) : ''} ש׳</span>` : ''}<button class="btn sm" data-meet="${e.m.date}">פתח ישיבה ←</button></div></div>
+      ${same && !q ? '' : `<div class="utext">${mark(e.r.upd) || '<span class="muted">ללא טקסט</span>'}</div>${e.r.notes && e.r.notes !== e.r.svc ? `<div class="utext muted small">${mark(e.r.notes)}</div>` : ''}`}</li>`).join('')}</ol>` : '<div class="empty">אין עדכונים התואמים לסינון</div>'}`;
+}
+function projHours(p) {
+  const pts = p.ent.filter(e => e.r.u != null || e.r.b != null);
+  if (!pts.length) return '<div class="empty">בעדכונים של הפרויקט לא נמצאו נתוני שעות</div>';
+  const rows = pts.map((e, i) => ({ e, d: i && e.r.u != null && pts[i - 1].r.u != null ? e.r.u - pts[i - 1].r.u : null })).reverse();
+  return `<p class="small muted" style="margin:0">הגרף נמצא בלשונית הסקירה. החדש ביותר למעלה.</p>
+  <div class="tw" style="max-height:none"><table><thead><tr><th style="cursor:default">ישיבה</th><th class="n" style="cursor:default">תוקצב</th><th class="n" style="cursor:default">מומש</th><th class="n" style="cursor:default">יתרה</th><th class="n" style="cursor:default">מומש מאז הקודם</th><th style="cursor:default;min-width:220px">ניצול</th><th style="cursor:default"></th></tr></thead><tbody>
+  ${rows.map(({ e, d }) => `<tr><td style="white-space:nowrap"><b class="num">${dlong(e.m.date)}</b> <span class="small muted">${wday(e.m.date)}</span></td><td class="n">${fmt(e.r.b)}</td><td class="n">${fmt(e.r.u)}</td><td class="n" ${e.r.r != null && e.r.r < 0 ? 'style="color:var(--lv-over);font-weight:600"' : ''}>${fmt(e.r.r)}</td><td class="n">${d == null ? '' : d > 0 ? '+' + fmt(d) : fmt(d)}</td><td>${hbar(e.r)}</td><td><button class="btn sm" data-meet="${e.m.date}">פתח ישיבה ←</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function openProj(name) {
+  guard(() => {
+    if (S.view !== 'project') S.back = { view: S.view, arg: S.arg, y: scrollY };
+    S.ui.ptab = 'overview'; S.ui.dq = ''; S.ui.dyear = ''; S.ui.sel = name; go('project', name);
+  });
+}
+function projBack() {
+  const b = S.back; S.back = null;
+  if (b) { go(b.view, b.arg); requestAnimationFrame(() => scrollTo(0, b.y || 0)); } else go('projects');
+}
+
+function timeTicks(d0, d1) {
+  const t0 = +new Date(d0), t1 = +new Date(d1), span = (t1 - t0) / 864e5;
+  const stepM = span > 1100 ? 12 : span > 500 ? 6 : span > 200 ? 3 : 1;
+  const a = new Date(d0); a.setDate(1); a.setMonth(a.getMonth() + 1);
+  if (stepM === 12) { a.setMonth(0); a.setFullYear(a.getFullYear() + 1); }
+  else while ((a.getMonth()) % stepM) a.setMonth(a.getMonth() + 1);
+  const out = []; while (+a <= t1) { const iso = a.toISOString().slice(0, 10); out.push({ d: iso, l: stepM === 12 || a.getMonth() === 0 && stepM >= 3 ? iso.slice(0, 4) : `${+iso.slice(5, 7)}/${iso.slice(2, 4)}` }); a.setMonth(a.getMonth() + stepM); }
+  return out;
+}
+function niceStep(mx, n = 4) { const raw = mx / n, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p; return (f > 5 ? 10 : f > 2 ? 5 : f > 1 ? 2 : 1) * p; }
+function drawHrs() {
+  const box = $('#figHrs'); if (!box) return;
+  const p = PROJ.get(S.arg); if (!p) return;
+  const pts = p.ent.filter(e => e.r.u != null || e.r.b != null).map((e, i, a) => {
+    const prev = i ? a[i - 1] : null;
+    return { d: e.m.date, b: e.r.b, u: e.r.u, du: prev && e.r.u != null && prev.r.u != null ? e.r.u - prev.r.u : null, db: prev && e.r.b != null && prev.r.b != null && e.r.b !== prev.r.b ? e.r.b - prev.r.b : null };
+  });
+  if (pts.length < 2) { box.innerHTML = '<div class="empty">יש נקודת נתונים אחת בלבד — הגרף יופיע אחרי הישיבה הבאה</div>'; box.style.height = 'auto'; return; }
+  const tip = $('#tip');
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight, pl = 46, pr = 14, gap = 34;
+    const top1 = 24, h1 = Math.round((H - top1 - gap - 22) * .58), top2 = top1 + h1 + gap, h2 = H - top2 - 22;
+    const t0 = +new Date(pts[0].d), t1 = Math.max(t0 + 864e5, +new Date(pts[pts.length - 1].d));
+    const X = d => pl + (+new Date(d) - t0) / (t1 - t0) * (W - pl - pr);
+    const mx1 = Math.max(1, ...pts.map(q => Math.max(q.u || 0, q.b || 0))), st1 = niceStep(mx1), ym1 = Math.ceil(mx1 / st1) * st1;
+    const Y1 = v => top1 + (1 - v / ym1) * h1;
+    const wk = pts.flatMap(q => [Math.max(0, q.du || 0), Math.max(0, q.db || 0)]), mx2 = Math.max(1, ...wk), st2 = niceStep(mx2, 3), ym2 = Math.ceil(mx2 / st2) * st2;
+    const Y2 = v => top2 + (1 - v / ym2) * h2;
+    let s = '';
+    for (let v = 0; v <= ym1 + 1e-9; v += st1) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y1(v)}" y2="${Y1(v)}" stroke="var(--line2)"/><text x="${pl - 6}" y="${Y1(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+    for (let v = 0; v <= ym2 + 1e-9; v += st2) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="var(--line2)"/><text x="${pl - 6}" y="${Y2(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+    s += `<text x="${W - pr}" y="${top1 - 10}" text-anchor="end" style="fill:var(--ink2);font-weight:600;font-size:12px">מצטבר (שעות)</text><text x="${W - pr}" y="${top2 - 10}" text-anchor="end" style="fill:var(--ink2);font-weight:600;font-size:12px">מומש באותו שבוע (שעות)</text>`;
+    timeTicks(pts[0].d, pts[pts.length - 1].d).forEach(t => { const x = X(t.d); s += `<line x1="${x}" x2="${x}" y1="${top1}" y2="${top2 + h2}" stroke="var(--line2)" stroke-dasharray="2 3"/><text x="${x}" y="${H - 5}" text-anchor="middle">${t.l}</text>`; });
+    const path = k => { const q = pts.filter(e => e[k] != null).map(e => `${X(e.d)},${Y1(e[k])}`); return q.length ? 'M' + q.join('L') : ''; };
+    s += `<path d="${path('b')}" fill="none" stroke="var(--ink3)" stroke-width="2" stroke-dasharray="5 4"/><path d="${path('u')}" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round"/>`;
+    const lu = [...pts].reverse().find(q => q.u != null), lb = [...pts].reverse().find(q => q.b != null);
+    if (lu) s += `<circle cx="${X(lu.d)}" cy="${Y1(lu.u)}" r="4" fill="var(--brand)" stroke="var(--surface)" stroke-width="2"/>`;
+    const gaps = pts.slice(1).map((q, i) => X(q.d) - X(pts[i].d)).filter(x => x > 0).sort((a, b) => a - b), minGap = Math.min(40, gaps[Math.floor(gaps.length / 2)] || 40);
+    const bw = Math.max(3, Math.min(18, minGap * .75)), hasDb = pts.some(q => q.db > 0);
+    pts.forEach(q => {
+      const x = X(q.d);
+      const bar = (v, c, off) => { if (!(v > 0)) return ''; const y = Y2(v), w = hasDb && q.db > 0 ? bw / 2 : bw, bx = x - bw / 2 + (hasDb && q.db > 0 ? off * w : 0); const r = Math.min(3, w / 2, Y2(0) - y); return `<path d="M${bx},${Y2(0)} V${y + r} Q${bx},${y} ${bx + r},${y} H${bx + w - r} Q${bx + w},${y} ${bx + w},${y + r} V${Y2(0)}z" fill="${c}"/>`; };
+      s += bar(q.du, 'var(--brand)', 0) + bar(q.db, 'var(--ink3)', 1);
+      if (q.du < 0) s += `<circle cx="${x}" cy="${Y2(0) - 3}" r="2.5" fill="var(--lv-over)"/>`;
+    });
+    s += `<line class="xh" y1="${top1}" y2="${top2 + h2}" stroke="var(--ink3)" visibility="hidden"/><circle class="xd" r="4" fill="var(--brand)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/><rect class="hit" x="${pl - 10}" y="0" width="${W - pl + 10}" height="${H}" fill="transparent" style="cursor:pointer"/>`;
+    box.innerHTML = `<svg role="img" aria-label="שעות מצטברות ושבועיות לאורך זמן" style="direction:ltr">${s}</svg>`;
+    const svg = box.firstChild, hit = svg.querySelector('.hit'), xh = svg.querySelector('.xh'), xd = svg.querySelector('.xd');
+    hit.onmousemove = e => {
+      const r = svg.getBoundingClientRect(), x = e.clientX - r.left; let bi = 0, bd = 1e9; pts.forEach((q, i) => { const d = Math.abs(X(q.d) - x); if (d < bd) { bd = d; bi = i; } });
+      const q = pts[bi], px = X(q.d);
+      xh.setAttribute('x1', px); xh.setAttribute('x2', px); xh.setAttribute('visibility', 'visible');
+      if (q.u != null) { xd.setAttribute('cx', px); xd.setAttribute('cy', Y1(q.u)); xd.setAttribute('visibility', 'visible'); } else xd.setAttribute('visibility', 'hidden');
+      tip.innerHTML = `<b>${wday(q.d)}, ${dlong(q.d)}</b><div>תוקצב: <b class="num">${fmt(q.b) || '—'}</b>${q.db ? ` <span class="small">(${q.db > 0 ? '+' : ''}${fmt(q.db)} השבוע)</span>` : ''}</div><div>מומש מצטבר: <b class="num">${fmt(q.u) || '—'}</b></div><div>מומש באותו שבוע: <b class="num">${q.du == null ? '—' : fmt(q.du)}</b>${q.du < 0 ? ' <span class="small">(תיקון כלפי מטה)</span>' : ''}</div><div class="muted small">לחצו לפתיחת הישיבה</div>`;
+      tip.style.display = 'block'; tip.style.left = Math.min(innerWidth - 240, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; hit.dataset.date = q.d;
+    };
+    hit.onmouseleave = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); xd.setAttribute('visibility', 'hidden'); };
+    hit.onclick = () => { if (hit.dataset.date) go('meeting', hit.dataset.date); };
+  };
+  draw(); new ResizeObserver(draw).observe(box);
+}
+
+/* ---------- meetings ---------- */
+function meetings() {
+  const yrs = [...new Set(MEET.map(m => m.date.slice(0, 4)))].reverse();
+  return `<div class="head"><div><h1>ישיבות</h1><p>${MEET.length} ישיבות סטטוס שבועיות. ירוק = נוצרה או נערכה באפליקציה.</p></div><div class="tools"><button class="btn pri" data-a="newmeet">+ ישיבה חדשה</button></div></div>
+  ${yrs.map(y => { const ms = MEET.filter(m => m.date.startsWith(y)).reverse(); return `<div><div class="yr">${y} · ${ms.length} ישיבות</div><div class="mlist">${ms.map(m => `<button class="mcard ${m.src === 'db' ? 'db' : ''}" data-meet="${m.date}"><b>${dlong(m.date)}</b><span class="small muted">${wday(m.date)} · ${m.rows.length} פרויקטים</span></button>`).join('')}</div></div>`; }).join('')}`;
+}
+function meetingView() {
+  const m = MEET.find(x => x.date === S.arg) || LATEST;
+  const i = m.i, pv = MEET[i - 1], nx = MEET[i + 1];
+  const prevSet = new Set(pv ? pv.rows.map(r => r.name) : []), curSet = new Set(m.rows.map(r => r.name));
+  const added = m.rows.filter(r => !prevSet.has(r.name)).map(r => r.name), removed = pv ? pv.rows.filter(r => !curSet.has(r.name)).map(r => r.name) : [];
+  return `<div class="head"><div><h1>ישיבת סטטוס · ${wday(m.date)}, ${dlong(m.date)}</h1><p>${m.rows.length} פרויקטים${m.file ? ` · קובץ מקור: <bdi>${esc(fname(m.file))}</bdi>` : ''}${m.src === 'db' ? ` · ${m.edited ? 'נערך באפליקציה' : 'נוצר באפליקציה'}` : ''}</p></div>
+  <div class="tools">${pv ? `<button class="btn" data-meet="${pv.date}">→ ${dd(pv.date)}</button>` : ''}${nx ? `<button class="btn" data-meet="${nx.date}">${dd(nx.date)} ←</button>` : ''}<button class="btn" data-a="editmeet" data-d="${m.date}">${m.src === 'db' ? 'ערוך' : 'ערוך עותק'}</button></div></div>
+  ${pv && (added.length || removed.length) ? `<div class="notice">${added.length ? `<b>נוספו:</b> ${esc(added.join(', '))}` : ''}${added.length && removed.length ? ' · ' : ''}${removed.length ? `<b>ירדו:</b> ${esc(removed.join(', '))}` : ''} <span class="muted">(לעומת ${dd(pv.date)})</span></div>` : ''}
+  ${(m.hl || []).filter(h => h.text).map(h => `<div class="hl"><b>${esc(h.title || 'דגשים')}</b>${esc(h.text)}</div>`).join('')}
+  ${statusTable(m, {})}`;
+}
+
+/* ---------- search ---------- */
+function search() {
+  const q = S.ui.sq.trim(), y = S.ui.syear;
+  const yrs = [...new Set(MEET.map(m => m.date.slice(0, 4)))].reverse();
+  let res = [];
+  if (q.length >= 2) for (const m of MEET) { if (y && !m.date.startsWith(y)) continue; for (const r of m.rows) if ([r.name, r.upd, r.notes, r.lead].join(' ').includes(q)) res.push({ m, r }); }
+  res.reverse();
+  const tot = res.length; res = res.slice(0, 300);
+  const mark = t => esc(t).split(esc(q)).join(`<mark>${esc(q)}</mark>`);
+  return `<div class="head"><div><h1>חיפוש בהיסטוריה</h1><p>חיפוש חופשי בכל העדכונים מאז ${dlong(MEET[0].date)} — שם ספק, יועץ, נושא או אדם.</p></div></div>
+  <div class="filters"><input type="search" id="sq" placeholder="לדוגמה: היתר, ספרינקלרים, CDR…" value="${esc(q)}" style="width:320px"><select id="syear"><option value="">כל השנים</option>${yrs.map(x => `<option ${x === y ? 'selected' : ''}>${x}</option>`).join('')}</select>${q.length >= 2 ? `<span class="small muted">${tot} תוצאות${tot > 300 ? ' (מוצגות 300 האחרונות)' : ''}</span>` : ''}</div>
+  ${q.length < 2 ? '<div class="empty">הקלידו לפחות שני תווים</div>' : !res.length ? '<div class="empty">לא נמצאו תוצאות</div>' :
+    `<div class="panel"><ul class="tl">${res.map(({ m, r }) => `<li><span class="when">${dlong(m.date)}</span> · <a href="#" data-proj="${esc(r.name)}"><b>${mark(r.name)}</b></a> <a href="#meeting-${m.date}" class="small" data-meet="${m.date}">לישיבה</a>${r.lead ? ` <span class="pill brand">${esc(r.lead)}</span>` : ''}<div class="body">${mark(r.upd)}</div>${r.notes && r.notes.includes(q) ? `<div class="body muted">${mark(r.notes)}</div>` : ''}</li>`).join('')}</ul></div>`}`;
+}
+
+/* ---------- meeting editor ---------- */
+const EDF = ['name', 'num', 'lead', 'mentor', 'svc', 'upd', 'b', 'u', 'r'];
+const snap = r => JSON.stringify(EDF.map(f => r[f] ?? ''));
+function newDraft(fromDate, keepDate) {
+  const src = MEET.find(m => m.date === fromDate) || LATEST;
+  const rows = src.rows.map(r => ({ name: r.name, num: r.num || (PROJ.get(r.name) || {}).num || '', lead: r.lead || '', mentor: r.mentor || '', svc: r.svc || '', upd: r.upd || '', notes: r.notes || '', b: r.b ?? null, u: r.u ?? null, r: r.r ?? null, hourly: !!r.hourly, sub: r.sub || '' }));
+  rows.forEach(r => { r._o = snap(r); r._prev = keepDate ? prevUpd(r.name, src.date) : { d: src.date, t: r.upd }; });
+  return { date: keepDate ? src.date : today(), orig: keepDate ? src.date : null, from: src.date, hl: (src.hl || []).map(h => ({ title: h.title || 'דגשים כללים', text: h.text })), rows };
+}
+function prevUpd(name, date) { const p = PROJ.get(name); if (!p) return null; const e = [...p.ent].reverse().find(e => e.m.date < date); return e ? { d: e.m.date, t: e.r.upd } : null; }
+const rowState = r => !r._o ? 'new' : snap(r) === r._o ? 'same' : 'chg';
+const ST_TXT = { new: 'חדש', same: 'ללא שינוי', chg: 'עודכן' };
+function card(r, i, n) {
+  const st = rowState(r), pv = r._prev;
+  return `<section class="pc st-${st}" id="pc${i}" data-card="${i}">
+    <header class="pch"><span class="no">${i + 1}</span><input class="pname" data-ed="${i}" data-f="name" value="${esc(r.name)}" list="pnames" placeholder="שם הפרויקט" aria-label="שם הפרויקט">
+      <span class="stb st-${st}" id="stb${i}">${ST_TXT[st]}</span>
+      <span class="act"><button class="btn sm ghost" data-mv="${i}" data-dir="-1" aria-label="העבר למעלה" ${i ? '' : 'disabled'}>▲</button><button class="btn sm ghost" data-mv="${i}" data-dir="1" aria-label="העבר למטה" ${i < n - 1 ? '' : 'disabled'}>▼</button><button class="btn sm ghost danger" data-rm="${i}" aria-label="הסר מהישיבה">✕</button></span></header>
+    <div class="pcm">${[['num', 'מס׳ פרויקט', 'num'], ['lead', 'מוביל'], ['mentor', 'מנחה'], ['svc', 'סוג שירות', 'svcs']].map(([f, l, list]) => `<label class="fld"><span>${l}</span><input data-ed="${i}" data-f="${f}" value="${esc(r[f])}" ${list === 'svcs' ? 'list="svcs"' : ''} ${f === 'num' ? 'inputmode="numeric"' : ''}></label>`).join('')}</div>
+    <div class="pcu"><label class="fld"><span>עדכון לישיבה</span><textarea data-ed="${i}" data-f="upd" rows="${Math.min(10, Math.max(3, (r.upd || '').split('\n').length + 1))}">${esc(r.upd)}</textarea></label>
+      ${pv && pv.t ? `<details class="prev"><summary>העדכון מ־${dlong(pv.d)}</summary><div class="pvt">${esc(pv.t)}</div><button class="btn sm" data-copyprev="${i}">החזר לנוסח הקודם</button></details>` : ''}</div>
+    <footer class="pcf"><div class="hrs">${[['b', 'תוקצב'], ['u', 'מומש'], ['r', 'יתרה']].map(([f, l]) => `<label class="fld"><span>${l}</span><input type="number" class="n" data-ed="${i}" data-f="${f}" id="${f}${i}" value="${r[f] ?? ''}"></label>`).join('')}</div>
+      <div class="hbw" id="hb${i}">${hbar(r) || (r.hourly ? '<span class="pill">שעתי</span>' : '<span class="small muted">אין תקציב שעות</span>')}</div>
+      ${i < n - 1 ? `<button class="btn sm" data-next="${i + 1}">הבא ↓</button>` : ''}</footer>
+  </section>`;
+}
+function editor() {
+  const d = S.draft; if (!d) return '<div class="empty">אין טיוטה פתוחה</div>';
+  const exists = MEET.find(m => m.date === d.date);
+  const names = [...PROJ.keys()].sort();
+  const done = d.rows.filter(r => rowState(r) !== 'same').length;
+  return `<div class="edbar"><div class="edt"><h1>${d.orig ? 'עריכת ישיבה' : 'ישיבה חדשה'}</h1>
+      <span class="dpick"><span id="edWd">${wday(d.date)}</span><input id="edDateT" inputmode="numeric" value="${dmy(d.date)}" placeholder="dd/mm/yyyy" aria-label="תאריך הישיבה (יום/חודש/שנה)"><button class="btn sm ghost" data-a="pickdate" aria-label="בחירה מלוח שנה">${ico('meetings')}</button><input type="date" id="edDate" value="${d.date}" class="vh" tabindex="-1" aria-hidden="true"></span></div>
+    <div class="prog"><span id="progT">עודכנו <b>${done}</b> מתוך ${d.rows.length}</span><span class="pt"><i id="progB" style="width:${d.rows.length ? done / d.rows.length * 100 : 0}%"></i></span></div>
+    <div class="tools"><span class="save small ${S.dirty ? 'local' : ''}" id="dirtyT"><i></i>${S.dirty ? 'יש שינויים שלא נשמרו' : 'אין שינויים'}</span>${S.dbm[d.orig || ''] ? '<button class="btn danger" data-a="delmeet">מחק ישיבה</button>' : ''}<button class="btn" data-a="edcancel">ביטול</button><button class="btn pri" data-a="edsave" title="Ctrl+S">שמור ישיבה</button></div></div>
+  ${exists && !d.orig ? `<div class="notice">כבר קיימת ישיבה ב־${dlong(d.date)}. שמירה תחליף את התוכן שלה באפליקציה (קובץ המקור לא משתנה).</div>` : ''}
+  <p class="small muted" style="margin:0">${d.orig ? `עורכים את ישיבת ${wday(d.orig)}, ${dlong(d.orig)}.` : `הועתק מהישיבה של ${dlong(d.from)}.`} הכרטיס שעובדים עליו מודגש. שינוי תוקצב או מומש מעדכן את היתרה ואת סרגל השעות.</p>
+  <div class="edwrap"><div class="cards">
+    <section class="pc hlc"><header class="pch"><span class="no">★</span><h2>דגשים כלליים</h2></header><div class="pcu"><textarea id="edHl" rows="5">${esc(d.hl.map(h => h.text).join('\n'))}</textarea></div></section>
+    ${d.rows.map((r, i) => card(r, i, d.rows.length)).join('')}
+    <button class="btn addp" data-a="edadd">+ הוסף פרויקט לישיבה</button></div>
+    <nav class="jump" aria-label="קפיצה לפרויקט"><div class="small muted" style="margin-bottom:6px">קפיצה מהירה</div>${d.rows.map((r, i) => `<button data-jump="${i}" id="jb${i}" class="st-${rowState(r)}"><i></i><span>${esc(r.name || 'פרויקט חדש')}</span></button>`).join('')}</nav></div>
+  <datalist id="pnames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist><datalist id="svcs">${['יעוץ מעבדה', 'ניהול פרויקט', 'ניהול ופיקוח', 'פרוגרמה', 'יעוץ הנדסי', 'ניהול פרויקט ותכנון'].map(n => `<option value="${n}">`).join('')}</datalist>`;
+}
+function refreshCard(i) {
+  const d = S.draft, r = d.rows[i]; if (!r) return;
+  const st = rowState(r), c = $('#pc' + i);
+  if (c) { c.classList.remove('st-new', 'st-same', 'st-chg'); c.classList.add('st-' + st); }
+  const b = $('#stb' + i); if (b) { b.className = 'stb st-' + st; b.textContent = ST_TXT[st]; }
+  const j = $('#jb' + i); if (j) { j.className = 'st-' + st + (j.classList.contains('on') ? ' on' : ''); j.querySelector('span').textContent = r.name || 'פרויקט חדש'; }
+  const h = $('#hb' + i); if (h) h.innerHTML = hbar(r) || '<span class="small muted">אין תקציב שעות</span>';
+  const done = d.rows.filter(x => rowState(x) !== 'same').length;
+  $('#progT').innerHTML = `עודכנו <b>${done}</b> מתוך ${d.rows.length}`; $('#progB').style.width = (done / d.rows.length * 100) + '%';
+}
+function markDirty() {
+  S.dirty = true; const t = $('#dirtyT'); if (t) { t.className = 'save small local'; t.innerHTML = '<i></i>יש שינויים שלא נשמרו'; }
+  clearTimeout(S.dsave); S.dsave = setTimeout(() => { const d = S.draft; if (d) LS.set('draft', { ...d, hl: [{ title: 'דגשים כללים', text: ($('#edHl') || {}).value ?? d.hl.map(h => h.text).join('\n') }] }); }, 500);
+}
+function clearDraft() { S.draft = null; S.dirty = false; clearTimeout(S.dsave); LS.set('draft', null); }
+async function saveDraft(after) {
+  const d = S.draft; if (!d) return;
+  if (!/^\d{4}-\d\d-\d\d$/.test(d.date || '')) { toast('תאריך הישיבה לא תקין — הזינו יום/חודש/שנה'); return false; }
+  const hl = (($('#edHl') || {}).value ?? d.hl.map(h => h.text).join('\n')).trim();
+  const rows = d.rows.filter(r => (r.name || '').trim()).map(r => { const o = {}; for (const k of [...EDF, 'notes', 'hourly', 'sub']) o[k] = k === 'name' ? r.name.trim() : r[k] ?? null; return o; });
+  const doc = { date: d.date, hl: hl ? [{ title: 'דגשים כללים', text: hl }] : [], rows, updatedAt: new Date().toISOString() };
+  if (JSON.stringify(doc).length > 250000) { toast('הישיבה גדולה מדי לשמירה'); return false; }
+  const shared = await dbWrite('meetings/' + d.date, doc);
+  if (d.orig && d.orig !== d.date && S.dbm[d.orig]) { await dbDelete('meetings/' + d.orig); delete S.dbm[d.orig]; }
+  S.dbm[d.date] = doc; clearDraft(); rebuild();
+  toast(shared ? 'הישיבה נשמרה ומשותפת לצוות' : 'הישיבה נשמרה בדפדפן זה');
+  if (after) after(); else go('meeting', d.date);
+  return true;
+}
+/* leave guard */
+function guard(fn) { if (S.view === 'edit' && S.dirty) { S.leave = fn; S.modal = 'leave'; render(); return; } if (S.view === 'edit') clearDraft(); fn(); }
+function leaveModal() {
+  return `<div class="modal" id="mdl"><div role="alertdialog" aria-modal="true" aria-labelledby="lvT" style="width:min(460px,100%)"><header><h2 id="lvT">האם אתה יוצא?</h2></header>
+  <div class="body"><p style="margin:0;font-size:16px">האם אתה מעוניין לשמור?</p><p class="small muted" style="margin:0">יש שינויים בישיבה של ${dlong(S.draft ? S.draft.date : '')} שעדיין לא נשמרו.</p></div>
+  <footer><button class="btn ghost" data-a="lvstay">המשך לערוך</button><button class="btn danger" data-a="lvdiscard">צא בלי לשמור</button><button class="btn pri" data-a="lvsave" autofocus>שמור וצא</button></footer></div></div>`;
+}
+
+/* ---------- render & routing ---------- */
+function render() {
+  if (!S.H) { $('#app').innerHTML = `<div style="padding:40px">${S.err ? esc(S.err) : 'טוען היסטוריה…'}</div>`; return; }
+  const body = { dashboard, current, projects, meetings, meeting: meetingView, search, edit: editor, project: projectPage }[S.view] || dashboard;
+  const ae = document.activeElement, aid = ae && ae.id, sel = aid && ae.selectionStart;
+  $('#app').innerHTML = rail() + `<main id="main">${body()}</main>` + (S.modal === 'leave' ? leaveModal() : S.modal ? colsModal() : '');
+  if (S.view === 'dashboard') drawDash();
+  if (S.view === 'project' && (S.ui.ptab || 'overview') === 'overview') drawHrs();
+  if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) {} } }
+}
+function go(v, arg) {
+  S.view = v; S.arg = arg || null; $('#tip').style.display = 'none';
+  const h = v === 'meeting' ? 'meeting-' + arg : v === 'project' ? 'project-' + hkey(arg || '') : v === 'edit' ? 'edit' : v;
+  if (location.hash.slice(1) !== h) try { history.replaceState(null, '', '#' + h); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+function fromHash() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('meeting-')) { S.view = 'meeting'; S.arg = h.slice(8); }
+  else if (h.startsWith('project-')) { S.view = 'project'; S.pkey = h.slice(8); if (PROJ.size) { const p = [...PROJ.keys()].find(n => hkey(n) === S.pkey); S.arg = p || null; } }
+  else if (VIEWS.some(v => v[0] === h)) S.view = h;
+}
+
+/* ---------- events ---------- */
+let cvTimer = {};
+async function setCV(name, col, val) {
+  const k = hkey(name), cur = S.pv[k] || { name, values: {} };
+  const next = { name, values: { ...cur.values, [col]: val } };
+  S.pv[k] = next;
+  clearTimeout(cvTimer[k]); cvTimer[k] = setTimeout(() => dbWrite('projvals/' + k, S.pv[k]), 600);
+}
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-go],[data-a],[data-proj],[data-row],[data-meet],[data-sort],[data-pstat],[data-gantt],[data-up],[data-dn],[data-delcol],[data-mv],[data-rm],[data-dper],[data-fsort],[data-lead],[data-svcf],[data-jump],[data-next],[data-copyprev],[data-ptab],[data-dyear],[data-psort]');
+  if (!t) return;
+  if (t.matches('input,select,textarea') ) return;
+  if (t.closest('td.ed') && !t.matches('[data-mv],[data-rm]')) return;
+  const ds = t.dataset;
+  if (ds.go) { guard(() => go(ds.go)); return; }
+  if (ds.meet) { e.preventDefault(); guard(() => go('meeting', ds.meet)); return; }
+  if (ds.proj) { e.preventDefault(); openProj(ds.proj); return; }
+  if (ds.row && !e.target.closest('td.ed')) { openProj(ds.row); return; }
+  if (ds.sort) { if (S.ui.sort === ds.sort) S.ui.sdir *= -1; else { S.ui.sort = ds.sort; S.ui.sdir = 1; } render(); return; }
+  if (ds.pstat) { S.ui.pstat = ds.pstat; render(); return; }
+  if (ds.psort) { if ((S.ui.psort || 'last') === ds.psort) S.ui.pdir = -(S.ui.pdir || 1); else { S.ui.psort = ds.psort; S.ui.pdir = 1; } render(); return; }
+  if (ds.gantt) { S.ui.gantt = ds.gantt; render(); return; }
+  if (ds.ptab) { S.ui.ptab = ds.ptab; render(); document.querySelector('.ptabs')?.scrollIntoView({ block: 'nearest' }); return; }
+  if (ds.dyear != null) { S.ui.dyear = ds.dyear; render(); return; }
+  if (ds.dper) { S.ui.dper = ds.dper; render(); return; }
+  if (ds.fsort) { S.ui.fsort = ds.fsort; render(); return; }
+  if (ds.lead) { S.ui.dlead = S.ui.dlead === ds.lead ? '' : ds.lead; render(); return; }
+  if (ds.svcf) { S.ui.dsvc = S.ui.dsvc === ds.svcf ? '' : ds.svcf; render(); return; }
+  if (ds.jump != null) { const c = $('#pc' + ds.jump); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => c.querySelector('textarea').focus({ preventScroll: true }), 250); return; }
+  if (ds.next != null) { const c = $('#pc' + ds.next); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => c.querySelector('textarea').focus({ preventScroll: true }), 250); return; }
+  if (ds.copyprev != null) { const i = +ds.copyprev, r = S.draft.rows[i]; r.upd = r._prev.t; const ta = $('#pc' + i + ' textarea'); ta.value = r.upd; markDirty(); refreshCard(i); return; }
+  if (ds.up || ds.dn) { const c = cfgCopy(); c.order = cols().map(x => x.id); const i = +(ds.up ?? ds.dn), j = ds.up != null ? i - 1 : i + 1; [c.order[i], c.order[j]] = [c.order[j], c.order[i]]; saveCfg(c); return; }
+  if (ds.delcol) { const c = cfgCopy(); c.custom = c.custom.filter(x => x.id !== ds.delcol); c.order = c.order.filter(x => x !== ds.delcol); saveCfg(c); return; }
+  if (ds.mv) { syncHl(); const d = S.draft.rows, i = +ds.mv, j = i + +ds.dir; [d[i], d[j]] = [d[j], d[i]]; markDirty(); render(); $('#pc' + j).scrollIntoView({ block: 'center' }); return; }
+  if (ds.rm) { syncHl(); const r = S.draft.rows.splice(+ds.rm, 1)[0]; S.undo = { r, i: +ds.rm }; markDirty(); render(); undoToast(r.name); return; }
+  switch (ds.a) {
+    case 'pback': projBack(); break;
+    case 'pgo': S.ui.ptab = S.ui.ptab || 'overview'; S.ui.dq = ''; S.ui.dyear = ''; go('project', ds.p); break;
+    case 'hidesame': S.ui.hideSame = !S.ui.hideSame; render(); break;
+    case 'gocols': S.modal = 1; go('current'); break;
+    case 'copyupd': { const p = PROJ.get(S.arg); const e = p.ent[p.ent.length - 1]; try { await navigator.clipboard.writeText(`${p.name} · ${dmy(e.m.date)}\n${e.r.upd || ''}`); toast('העדכון האחרון הועתק'); } catch (err) { toast('ההעתקה נחסמה בדפדפן'); } break; }
+    case 'cols': S.modal = 1; render(); break;
+    case 'mclose': S.modal = 0; render(); break;
+    case 'resetcols': saveCfg(JSON.parse(JSON.stringify({ ...DEF_CFG, custom: (S.cfg || DEF_CFG).custom || [] }))); break;
+    case 'addcol': { const n = $('#ncName').value.trim(); if (!n) { $('#ncName').focus(); return; } const c = cfgCopy(); const id = 'c' + Date.now().toString(36); c.custom = [...(c.custom || []), { id, label: n, type: $('#ncType').value, options: $('#ncOpts').value.split(',').map(x => x.trim()).filter(Boolean) }]; c.order = [...cols().map(x => x.id), id]; saveCfg(c); break; }
+    case 'clrf': Object.assign(S.ui, { q: '', lead: '', svc: '', sort: null }); render(); break;
+    case 'copy': try { await navigator.clipboard.writeText(tableTSV(LATEST, '\t')); toast('הטבלה הועתקה — הדביקו באקסל'); } catch (err) { toast('ההעתקה נחסמה בדפדפן'); } break;
+    case 'csv': try { await S.dl.save({ filename: `status-${LATEST.date}.csv`, data: '﻿' + tableTSV(LATEST, ',') }); } catch (err) { toast('ההורדה בוטלה'); } break;
+    case 'newmeet': guard(() => { S.draft = newDraft(LATEST.date, false); S.dirty = false; go('edit'); }); break;
+    case 'editmeet': guard(() => { S.draft = newDraft(ds.d, true); if (!S.dbm[ds.d]) S.draft.orig = null, S.draft.date = ds.d; S.dirty = false; go('edit'); }); break;
+    case 'resume': { const d = LS.get('draft', null); if (d) { S.draft = d; S.dirty = true; go('edit'); } break; }
+    case 'dropdraft': LS.set('draft', null); render(); break;
+    case 'undo': if (S.undo && S.draft) { S.draft.rows.splice(S.undo.i, 0, S.undo.r); S.undo = null; render(); } break;
+    case 'edadd': { syncHl(); S.draft.rows.push({ name: '', num: '', lead: '', mentor: '', svc: '', upd: '', notes: '', b: null, u: null, r: null, _o: null, _prev: null }); markDirty(); render(); const i = S.draft.rows.length - 1; $('#pc' + i).scrollIntoView({ block: 'center' }); $('#pc' + i + ' .pname').focus(); break; }
+    case 'edcancel': guard(() => go('current')); break;
+    case 'edsave': saveDraft(); break;
+    case 'lvstay': S.modal = 0; S.leave = null; render(); break;
+    case 'lvdiscard': { const f = S.leave; S.modal = 0; S.leave = null; clearDraft(); f && f(); break; }
+    case 'lvsave': { const f = S.leave; S.modal = 0; S.leave = null; syncHl(); S.modal = 0; await saveDraft(f); break; }
+    case 'pickdate': { const el = $('#edDate'); try { el.showPicker(); } catch (err) { el.classList.remove('vh'); el.focus(); } break; }
+    case 'dclr': S.ui.dlead = ''; S.ui.dsvc = ''; render(); break;
+    case 'delmeet': if (t.dataset.sure) { await dbDelete('meetings/' + S.draft.orig); delete S.dbm[S.draft.orig]; S.draft = null; rebuild(); toast('הישיבה נמחקה מהאפליקציה'); go('meetings'); } else { t.dataset.sure = 1; t.textContent = 'לחצו שוב לאישור המחיקה'; } break;
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target, u = S.ui;
+  if (t.id === 'fq') { u.q = t.value; $('#tbl').innerHTML = statusTable(LATEST, { filters: true, editCustom: true }); return; }
+  if (t.id === 'pq') { u.pq = t.value; render(); return; }
+  if (t.id === 'sq') { u.sq = t.value; clearTimeout(S.st); S.st = setTimeout(render, 220); return; }
+  if (t.id === 'dq') { u.dq = t.value; render(); return; }
+  if (t.dataset.ed != null) { const i = +t.dataset.ed, r = S.draft.rows[i], f = t.dataset.f; r[f] = ['b', 'u', 'r'].includes(f) ? (t.value === '' ? null : +t.value) : t.value; if (['b', 'u'].includes(f) && r.b != null && r.u != null) { r.r = r.b - r.u; const c = $('#r' + i); c.value = r.r; } if (f === 'name' && !r._o) { const p = PROJ.get(r.name); if (p && !r.num) { r.num = p.num; } } markDirty(); refreshCard(i); return; }
+  if (t.id === 'edHl') { markDirty(); return; }
+  if (t.id === 'edDate') { if (!t.value) return; S.draft.date = t.value; $('#edWd').textContent = wday(t.value); $('#edDateT').value = dmy(t.value); $('#edDateT').classList.remove('bad'); markDirty(); return; }
+  if (t.id === 'edDateT') { const iso = parseDmy(t.value); t.classList.toggle('bad', !iso); if (iso) { S.draft.date = iso; $('#edDate').value = iso; $('#edWd').textContent = wday(iso); } markDirty(); return; }
+  if (t.dataset.cv && t.tagName === 'INPUT') { setCV(t.dataset.cv, t.dataset.col, t.type === 'number' ? (t.value === '' ? '' : +t.value) : t.value); }
+});
+document.addEventListener('change', e => {
+  const t = e.target, u = S.ui;
+  if (t.id === 'dlead') { u.dlead = t.value; render(); return; }
+  if (t.id === 'dsvc') { u.dsvc = t.value; render(); return; }
+  if (t.id === 'flead') { u.lead = t.value; render(); }
+  else if (t.id === 'fsvc') { u.svc = t.value; render(); }
+  else if (t.id === 'syear') { u.syear = t.value; render(); }
+  else if (t.dataset.cv && t.tagName === 'SELECT') setCV(t.dataset.cv, t.dataset.col, t.value);
+  else if (t.dataset.vis) { const c = cfgCopy(); c.hidden = (c.hidden || []).filter(x => x !== t.dataset.vis); if (!t.checked) c.hidden.push(t.dataset.vis); saveCfg(c); }
+  else if (t.dataset.lbl) { const c = cfgCopy(); c.labels = { ...(c.labels || {}), [t.dataset.lbl]: t.value.trim() }; if (!t.value.trim()) delete c.labels[t.dataset.lbl]; saveCfg(c); }
+});
+document.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.a === 'hltoggle') LS.set('hlopen', e.target.open); }, true);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && S.view === 'edit') { e.preventDefault(); syncHl(); saveDraft(); return; } if (e.key === 'Escape') { if (S.modal === 'leave') { S.modal = 0; render(); return; } if (S.modal) { S.modal = 0; render(); } else if (S.view === 'project' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) projBack(); } });
+addEventListener('hashchange', () => { if (S.view === 'edit' && S.dirty) { const h = location.hash.slice(1); try { history.replaceState(null, '', '#edit'); } catch (e) {} guard(() => { location.hash = h; }); return; } fromHash(); render(); });
+addEventListener('beforeunload', e => { if (S.view === 'edit' && S.dirty) { e.preventDefault(); e.returnValue = 'האם אתה יוצא? האם אתה מעוניין לשמור?'; return e.returnValue; } });
+document.addEventListener('focusin', e => { const c = e.target.closest && e.target.closest('.pc[data-card]'); document.querySelectorAll('.jump button.on').forEach(b => b.classList.remove('on')); if (c) { const j = $('#jb' + c.dataset.card); if (j) { j.classList.add('on'); j.scrollIntoView({ block: 'nearest' }); } } });
+function syncHl() { const t = $('#edHl'); if (t && S.draft) S.draft.hl = t.value.trim() ? [{ title: 'דגשים כללים', text: t.value }] : []; }
+function undoToast(name) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `הוסר: ${esc(name || 'פרויקט')} <button class="btn sm" data-a="undo" style="margin-inline-start:8px">בטל</button>`; document.body.appendChild(el); setTimeout(() => el.remove(), 6000); }
+
+/* ---------- boot ---------- */
+fromHash();
+render();
+fetch('data/history.json').then(r => r.json()).then(h => { S.H = h; applyLocal(); rebuild(); if (S.view === 'project' && S.pkey) S.arg = [...PROJ.keys()].find(n => hkey(n) === S.pkey) || null; if (S.view === 'meeting' && !MEET.find(m => m.date === S.arg)) S.view = 'dashboard'; render(); })
+  .catch(() => { S.err = 'לא ניתן לטעון את קובץ ההיסטוריה'; render(); });
+(async () => {
+  let db = null;
+  try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
+  try { S.dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { S.dl = null; }
+  S.db = db; S.backend = db ? 'db' : 'local';
+  if (!db) { if (S.H) render(); return; }
+  let got = 0; const timer = setTimeout(() => { if (got < 2) toast('האחסון המשותף איטי — מוצגים נתוני ההיסטוריה'); }, 10000);
+  const done = () => { got++; if (got >= 2) clearTimeout(timer); if (S.H) { rebuild(); if (S.view !== 'edit') render(); } };
+  db.collection('meetings').onSnapshot(s => { S.dbm = {}; s.docs.forEach(d => { const v = d.data(); if (v && v.date) S.dbm[v.date] = v; }); done(); }, () => done());
+  db.doc('settings/columns').onSnapshot(s => { if (s.exists) S.cfg = s.data(); done(); }, () => done());
+  db.collection('projvals').onSnapshot(s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); S.pv = o; if (S.H && S.view !== 'edit' && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.cv)) render(); }, () => {});
+})();
+}
+
+</script>
+</body></html>
