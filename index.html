@@ -1104,7 +1104,7 @@ function parseDue(v) {
 }
 const dueShort = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${LRI}${d}/${m}${y !== TODAY().slice(0, 4) ? '/' + y.slice(2) : ''}${PDI}`; };
 async function saveTask(t) { t.updatedAt = new Date().toISOString(); S.tasks[t.id] = t; refreshTaskLists(t.project); await dbWrite('tasks/' + t.id, t); }
-async function delTask(id) { const t = S.tasks[id]; if (!t) return; delete S.tasks[id]; refreshTaskLists(t.project); await dbDelete('tasks/' + id); S.undoTask = t; taskUndoToast(t); }
+async function delTask(id) { const t = S.tasks[id]; if (!t) return; if (!S.db) LS.set('tdeleted', [...LS.get('tdeleted', []), id]); delete S.tasks[id]; refreshTaskLists(t.project); await dbDelete('tasks/' + id); S.undoTask = t; taskUndoToast(t); }
 function taskUndoToast(t) { const el = document.createElement('div'); el.className = 'toast'; el.innerHTML = `המשימה נמחקה <button class="btn sm" data-a="tundo" style="margin-inline-start:8px">בטל</button>`; document.body.appendChild(el); setTimeout(() => el.remove(), 6000); }
 function ownerSel(t, attr) {
   const ms = team().filter(m => m.active !== false || m.id === t.owner);
@@ -1174,6 +1174,18 @@ function tdelModal() {
   <div class="body"><p style="margin:0;font-size:16px">אתה עומד למחוק את המשימה:</p><blockquote class="tdq">${esc(t.text)}<div class="small muted">${esc(t.project)}${t.owner && mname(t.owner) ? ' · ' + esc(mname(t.owner)) : ''}</div></blockquote><p style="margin:0;font-size:16px"><b>האם אתה בטוח?</b></p>${t.done ? '' : '<p class="small muted" style="margin:0">אם המשימה בוצעה, עדיף לסמן אותה כ״הושלמה״ — כך היא תוצג בישיבה הבאה ותישמר בהיסטוריה.</p>'}</div>
   <footer><button class="btn ghost" data-a="mclose">ביטול</button>${t.done ? '' : `<button class="btn" data-a="tdeldone">סמן כהושלמה במקום</button>`}<button class="btn danger pri-danger" data-a="tdelok">מחק</button></footer></div></div>`;
 }
+async function loadSeedTasks() {
+  try {
+    const sd = await fetch('data/seed-tasks.json').then(r => r.ok ? r.json() : null);
+    if (sd) {
+      const loc = LS.get('local', {}), deleted = LS.get('tdeleted', []);
+      for (const t of sd.tasks || []) if (!S.tasks[t.id] && !loc['tasks/' + t.id] && !deleted.includes(t.id)) S.tasks[t.id] = t;
+      if (!S.team && sd.team) S.team = sd.team;
+      S.seedAsOf = sd.asOf;
+    }
+  } catch (e) {}
+  S.tasksLoaded = true; if (S.H) render();
+}
 /* team modal */
 function teamModal() {
   const ms = S.teamDraft || team().map(m => ({ ...m }));
@@ -1202,9 +1214,11 @@ function tasksView() {
   const keys = [...groups.keys()].filter(k => groups.get(k).length || (grp === 'owner' && k !== '_' && (member(k) || {}).active !== false && tf === 'open' && !tp && !tq && !to));
   if (grp === 'date') keys.sort();
   const projs = [...new Set(all.map(t => t.project))].sort();
+  if (!S.tasksLoaded) return `<div class="head"><div><h1>משימות</h1><p>טוען משימות מהאחסון המשותף…</p></div></div><div class="empty">טוען…</div>`;
   return `<div class="head"><div><h1>משימות</h1><p>${open.length} משימות פתוחות · ${late.length} באיחור · ${ms.filter(m => m.active !== false).length} עובדים</p></div>
     <div class="tools"><button class="btn" data-a="team">ניהול צוות</button><button class="btn pri" data-a="tnew">+ משימה חדשה</button></div></div>
   <div class="kpis"><div class="kpi"><span>פתוחות</span><b>${open.length}</b><small>בכל הפרויקטים</small></div><div class="kpi ${late.length ? 'bad' : ''}"><span>באיחור</span><b>${late.length}</b><small>עבר תאריך היעד</small></div><div class="kpi ${soon.length ? 'warnk' : ''}"><span>יעד תוך 3 ימים</span><b>${soon.length}</b><small>עד ${dd(new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10))}</small></div><div class="kpi"><span>הושלמו השבוע</span><b>${doneWk.length}</b><small>7 ימים אחרונים</small></div></div>
+  ${S.backend !== 'db' ? `<div class="notice"><b>עותק מקומי.</b> ${S.seedAsOf ? `המשימות כאן הן תמונת מצב מ־${dlong(S.seedAsOf)}, ו` : ''}שינויים נשמרים רק בדפדפן הזה. כדי לעבוד על אותן משימות עם כל הצוות, פתחו את הגרסה ב־claude.ai.</div>` : ''}
   ${S.ui.tnew ? `<div class="panel tnewp"><h2>משימה חדשה</h2><form class="tkadd big" data-tadd="__pick"><select name="project" aria-label="פרויקט" required><option value="">בחרו פרויקט…</option>${LATEST.rows.map(r => `<option>${esc(r.name)}</option>`).join('')}<option disabled>──────</option>${[...PROJ.keys()].filter(n => !LATEST.rows.some(r => r.name === n)).sort().map(n => `<option>${esc(n)}</option>`).join('')}</select><input name="text" placeholder="תיאור המשימה" aria-label="תיאור" required>${ownerSel({ owner: to && to !== '_' ? to : '' }, 'name="owner"')}<input name="due" placeholder="יעד dd/mm" inputmode="numeric" aria-label="תאריך יעד" class="duein"><button class="btn pri">הוסף</button><button type="button" class="btn ghost" data-a="tnewx">ביטול</button></form></div>` : ''}
   <div class="filters"><input type="search" id="tq" placeholder="חיפוש במשימות…" value="${esc(tq)}">
     ${[['open', 'פתוחות'], ['late', 'באיחור'], ['done', 'הושלמו'], ['all', 'הכול']].map(([k, l]) => `<button class="chip" data-tstat="${k}" aria-pressed="${tf === k}">${l}</button>`).join('')}
@@ -1503,12 +1517,12 @@ fetch('data/history.json').then(r => r.json()).then(h => { S.H = h; applyLocal()
   try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
   try { S.dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { S.dl = null; }
   S.db = db; S.backend = db ? 'db' : 'local';
-  if (!db) { if (S.H) render(); return; }
+  if (!db) { loadSeedTasks(); return; }
   let got = 0; const timer = setTimeout(() => { if (got < 2) toast('האחסון המשותף איטי — מוצגים נתוני ההיסטוריה'); }, 10000);
   const done = () => { got++; if (got >= 2) clearTimeout(timer); if (S.H) { rebuild(); if (S.view !== 'edit') render(); } };
   db.collection('meetings').onSnapshot(s => { S.dbm = {}; s.docs.forEach(d => { const v = d.data(); if (v && v.date) S.dbm[v.date] = v; }); done(); }, () => done());
   db.doc('settings/columns').onSnapshot(s => { if (s.exists) S.cfg = s.data(); done(); }, () => done());
-  db.collection('tasks').onSnapshot(s => { const o = {}; s.docs.forEach(d => { const v = d.data(); if (v && v.id) o[d.id] = v; }); S.tasks = o; if (S.H) { const ae = document.activeElement; if (S.view === 'edit' || (ae && ae.closest && (ae.closest('.tasks') || ae.closest('.tk') || ae.closest('form')))) document.querySelectorAll('.tasks[data-tasks]').forEach(el => refreshTaskLists(el.dataset.tasks)); else render(); } }, () => {});
+  db.collection('tasks').onSnapshot(s => { S.tasksLoaded = true; const o = {}; s.docs.forEach(d => { const v = d.data(); if (v && v.id) o[d.id] = v; }); S.tasks = o; if (S.H) { const ae = document.activeElement; if (S.view === 'edit' || (ae && ae.closest && (ae.closest('.tasks') || ae.closest('.tk') || ae.closest('form')))) document.querySelectorAll('.tasks[data-tasks]').forEach(el => refreshTaskLists(el.dataset.tasks)); else render(); } }, () => {});
   db.doc('settings/team').onSnapshot(s => { if (s.exists) S.team = s.data(); if (S.H && S.view !== 'edit' && S.modal !== 'team') render(); }, () => {});
   db.collection('projvals').onSnapshot(s => { const o = {}; s.docs.forEach(d => o[d.id] = d.data()); S.pv = o; if (S.H && S.view !== 'edit' && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.cv)) render(); }, () => {});
 })();
