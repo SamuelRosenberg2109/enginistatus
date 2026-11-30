@@ -429,6 +429,12 @@ a[data-proj]{color:var(--brand);text-decoration:none;border-bottom:1px dotted va
   .tkadd input[name=text]{flex:1 1 100%}.tkadd select,.tkadd .duein{flex:1}
   .tgh .cnts{margin-inline-start:0}
 }
+.tkdone{background:var(--good-soft);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:4px}
+.tkdh{font-size:12.5px;font-weight:600;color:var(--good)}
+.tkdone .tk{background:var(--surface)}
+.tk.st-done .tchk input{accent-color:var(--good)}
+.tdq{margin:0;padding:10px 12px;border-inline-start:4px solid var(--bad);background:var(--bad-soft);border-radius:6px;font-size:15px}
+.btn.pri-danger{background:var(--bad);border-color:var(--bad);color:#fff}
 </style></head><body>
 <div id="app"></div><div class="tip" id="tip"></div>
 <script>
@@ -1113,16 +1119,25 @@ function taskRow(t, o = {}) {
         ${ownerSel(t, `data-tf="owner" data-tid="${t.id}"`)}
         <span class="due"><input data-tf="due" data-tid="${t.id}" value="${t.due ? dmy(t.due) : ''}" placeholder="יעד dd/mm" inputmode="numeric" aria-label="תאריך יעד"></span>
         ${st === 'late' || st === 'soon' ? `<span class="pill ${st === 'late' ? 'bad' : 'warn'}">${DUE_TXT[st]}${t.due ? ' · ' + (st === 'late' ? `${Math.round(days(t.due, TODAY()))} ימים` : `${wday(t.due)}`) : ''}</span>` : ''}
-        ${t.done && t.doneAt ? `<span class="small muted">הושלמה ${dd(t.doneAt.slice(0, 10))}</span>` : ''}
+        ${t.done && t.doneAt ? `<span class="pill good">✓ הושלמה ${dd(t.doneAt.slice(0, 10))}</span>` : ''}
       </div></div>
     <button class="btn sm ghost danger" data-tdel="${t.id}" aria-label="מחק משימה">✕</button></li>`;
 }
+function doneCutoff() {
+  if (S.view === 'edit' && S.draft && S.draft.orig) { const m = MEET.find(x => x.date === S.draft.orig); const pv = m && MEET[m.i - 1]; return pv ? pv.date : S.draft.orig; }
+  return LATEST.date;
+}
 function taskList(proj, o = {}) {
-  const recent = d => d && days(d.slice(0, 10), TODAY()) <= 14;
-  const ts = tasksOf(proj).filter(t => !t.done || recent(t.doneAt)).sort((a, b) => (a.done - b.done) || (a.due || '9') .localeCompare(b.due || '9'));
+  const cut = doneCutoff(), all = tasksOf(proj), byDue = (a, b) => (a.due || '9').localeCompare(b.due || '9');
+  const open = all.filter(t => !t.done).sort(byDue);
+  const recent = all.filter(t => t.done && (t.doneAt || '').slice(0, 10) >= cut).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const older = all.filter(t => t.done && (t.doneAt || '').slice(0, 10) < cut).sort((a, b) => (b.doneAt || '').localeCompare(a.doneAt || ''));
+  const showOld = (S.ui.showOld || {})[proj];
   return `<div class="tasks" data-tasks="${esc(proj)}">
-    <div class="tkh"><b>משימות</b><span class="small muted">${ts.filter(t => !t.done).length} פתוחות</span>${o.fromUpd != null ? `<button class="btn sm" data-a="tfromupd" data-i="${o.fromUpd}" title="שורות שמסתיימות בשם עובד יהפכו למשימות">צור משימות מהעדכון</button>` : ''}</div>
-    <ul class="tkl">${ts.map(t => taskRow(t)).join('') || '<li class="small muted" style="padding:4px 0">אין משימות פתוחות</li>'}</ul>
+    <div class="tkh"><b>משימות</b><span class="small muted">${open.length} פתוחות</span>${o.fromUpd != null ? `<button class="btn sm" data-a="tfromupd" data-i="${o.fromUpd}" title="שורות שמסתיימות בשם עובד יהפכו למשימות">צור משימות מהעדכון</button>` : ''}</div>
+    <ul class="tkl">${open.map(t => taskRow(t)).join('') || '<li class="small muted" style="padding:4px 0">אין משימות פתוחות</li>'}</ul>
+    ${recent.length ? `<div class="tkdone"><div class="tkdh">✓ הושלמו מאז הישיבה הקודמת (${dd(cut)}) · ${recent.length}</div><ul class="tkl">${recent.map(t => taskRow(t)).join('')}</ul></div>` : ''}
+    ${older.length ? `<button class="btn sm ghost" data-toldp="${esc(proj)}">${showOld ? 'הסתר' : 'הצג'} ${older.length} שהושלמו בעבר</button>${showOld ? `<ul class="tkl old">${older.map(t => taskRow(t)).join('')}</ul>` : ''}` : ''}
     <form class="tkadd" data-tadd="${esc(proj)}"><input name="text" placeholder="+ משימה חדשה…" aria-label="משימה חדשה">${ownerSel({}, 'name="owner"')}<input name="due" placeholder="יעד dd/mm" inputmode="numeric" aria-label="תאריך יעד" class="duein"><button class="btn sm pri">הוסף</button></form>
   </div>`;
 }
@@ -1152,6 +1167,12 @@ function tasksFromUpdate(i) {
     saveTask({ id: nid(), project: r.name, text, owner: owner.id, due: '', done: false, created: TODAY(), from: S.draft.date }); open.push(text); n++;
   }
   return n;
+}
+function tdelModal() {
+  const t = S.tasks[S.tdelId]; if (!t) return '';
+  return `<div class="modal" id="mdl"><div role="alertdialog" aria-modal="true" aria-labelledby="tdT" style="width:min(460px,100%)"><header><h2 id="tdT">מחיקת משימה</h2></header>
+  <div class="body"><p style="margin:0;font-size:16px">אתה עומד למחוק את המשימה:</p><blockquote class="tdq">${esc(t.text)}<div class="small muted">${esc(t.project)}${t.owner && mname(t.owner) ? ' · ' + esc(mname(t.owner)) : ''}</div></blockquote><p style="margin:0;font-size:16px"><b>האם אתה בטוח?</b></p>${t.done ? '' : '<p class="small muted" style="margin:0">אם המשימה בוצעה, עדיף לסמן אותה כ״הושלמה״ — כך היא תוצג בישיבה הבאה ותישמר בהיסטוריה.</p>'}</div>
+  <footer><button class="btn ghost" data-a="mclose">ביטול</button>${t.done ? '' : `<button class="btn" data-a="tdeldone">סמן כהושלמה במקום</button>`}<button class="btn danger pri-danger" data-a="tdelok">מחק</button></footer></div></div>`;
 }
 /* team modal */
 function teamModal() {
@@ -1216,6 +1237,7 @@ function meetingView() {
   <div class="tools">${pv ? `<button class="btn" data-meet="${pv.date}">→ ${dd(pv.date)}</button>` : ''}${nx ? `<button class="btn" data-meet="${nx.date}">${dd(nx.date)} ←</button>` : ''}<button class="btn" data-a="editmeet" data-d="${m.date}">${m.src === 'db' ? 'ערוך' : 'ערוך עותק'}</button></div></div>
   ${pv && (added.length || removed.length) ? `<div class="notice">${added.length ? `<b>נוספו:</b> ${esc(added.join(', '))}` : ''}${added.length && removed.length ? ' · ' : ''}${removed.length ? `<b>ירדו:</b> ${esc(removed.join(', '))}` : ''} <span class="muted">(לעומת ${dd(pv.date)})</span></div>` : ''}
   ${(m.hl || []).filter(h => h.text).map(h => `<div class="hl"><b>${esc(h.title || 'דגשים')}</b>${esc(h.text)}</div>`).join('')}
+  ${(() => { const pvd = pv ? pv.date : '0000'; const done = Object.values(S.tasks).filter(t => t.done && t.doneAt && t.doneAt.slice(0, 10) > pvd && t.doneAt.slice(0, 10) <= m.date); const created = Object.values(S.tasks).filter(t => t.from === m.date); return done.length || created.length ? `<div class="grid g2">${done.length ? `<div class="panel"><h2>✓ משימות שהושלמו בשבוע הזה (${done.length})</h2><p class="sub">מאז ${pv ? dlong(pv.date) : 'תחילת התיעוד'}</p><ul class="feed">${done.map(t => `<li><span class="d">${dd(t.doneAt.slice(0, 10))}</span><span style="text-decoration:line-through;color:var(--ink2)">${esc(t.text)}</span><span class="small muted">· ${esc(t.project)}${mname(t.owner) ? ' · ' + esc(mname(t.owner)) : ''}</span></li>`).join('')}</ul></div>` : ''}${created.length ? `<div class="panel"><h2>משימות שנפתחו בישיבה (${created.length})</h2><p class="sub">${created.filter(t => t.done).length} כבר הושלמו</p><ul class="feed">${created.slice(0, 40).map(t => `<li><span class="pill ${t.done ? 'good' : ''}">${t.done ? '✓' : '○'}</span><span ${t.done ? 'style="text-decoration:line-through;color:var(--ink2)"' : ''}>${esc(t.text)}</span><span class="small muted">· ${esc(t.project)}${mname(t.owner) ? ' · ' + esc(mname(t.owner)) : ''}</span></li>`).join('')}</ul></div>` : ''}</div>` : ''; })()}
   ${statusTable(m, {})}`;
 }
 
@@ -1321,7 +1343,7 @@ function render() {
   if (!S.H) { $('#app').innerHTML = `<div style="padding:40px">${S.err ? esc(S.err) : 'טוען היסטוריה…'}</div>`; return; }
   const body = { dashboard, current, projects, meetings, meeting: meetingView, search, edit: editor, project: projectPage, tasks: tasksView }[S.view] || dashboard;
   const ae = document.activeElement, aid = ae && ae.id, sel = aid && ae.selectionStart;
-  $('#app').innerHTML = rail() + `<main id="main">${body()}</main>` + bnav() + (S.modal === 'leave' ? leaveModal() : S.modal === 'team' ? teamModal() : S.modal ? colsModal() : '');
+  $('#app').innerHTML = rail() + `<main id="main">${body()}</main>` + bnav() + (S.modal === 'leave' ? leaveModal() : S.modal === 'tdel' ? tdelModal() : S.modal === 'team' ? teamModal() : S.modal ? colsModal() : '');
   if (S.view === 'dashboard') drawDash();
   if (S.view === 'project' && (S.ui.ptab || 'overview') === 'overview') drawHrs();
   if (aid) { const el = document.getElementById(aid); if (el) { el.focus(); try { if (sel != null) el.setSelectionRange(sel, sel); } catch (e) {} } }
@@ -1348,7 +1370,7 @@ async function setCV(name, col, val) {
   clearTimeout(cvTimer[k]); cvTimer[k] = setTimeout(() => dbWrite('projvals/' + k, S.pv[k]), 600);
 }
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-go],[data-a],[data-proj],[data-row],[data-meet],[data-sort],[data-pstat],[data-gantt],[data-up],[data-dn],[data-delcol],[data-mv],[data-rm],[data-dper],[data-fsort],[data-lead],[data-svcf],[data-jump],[data-next],[data-copyprev],[data-ptab],[data-dyear],[data-psort],[data-tdel],[data-tstat],[data-tgrp],[data-tcopy],[data-tmdel]');
+  const t = e.target.closest('[data-go],[data-a],[data-proj],[data-row],[data-meet],[data-sort],[data-pstat],[data-gantt],[data-up],[data-dn],[data-delcol],[data-mv],[data-rm],[data-dper],[data-fsort],[data-lead],[data-svcf],[data-jump],[data-next],[data-copyprev],[data-ptab],[data-dyear],[data-psort],[data-tdel],[data-toldp],[data-tstat],[data-tgrp],[data-tcopy],[data-tmdel]');
   if (!t) return;
   if (t.matches('input,select,textarea')) return;
   if (e.target.closest('.tk') && !t.matches('[data-tdel],[data-proj]')) return;
@@ -1359,7 +1381,8 @@ document.addEventListener('click', async e => {
   if (ds.proj) { e.preventDefault(); openProj(ds.proj); return; }
   if (ds.row && !e.target.closest('td.ed')) { openProj(ds.row); return; }
   if (ds.sort) { if (S.ui.sort === ds.sort) S.ui.sdir *= -1; else { S.ui.sort = ds.sort; S.ui.sdir = 1; } render(); return; }
-  if (ds.tdel) { delTask(ds.tdel); return; }
+  if (ds.tdel) { S.tdelId = ds.tdel; S.modal = 'tdel'; render(); setTimeout(() => document.querySelector('[data-a=tdelok]')?.focus(), 0); return; }
+  if (ds.toldp) { S.ui.showOld = { ...(S.ui.showOld || {}), [ds.toldp]: !(S.ui.showOld || {})[ds.toldp] }; refreshTaskLists(ds.toldp); return; }
   if (ds.tstat) { S.ui.tstat = ds.tstat; render(); return; }
   if (ds.tgrp) { S.ui.tgrp = ds.tgrp; render(); return; }
   if (ds.tcopy) { try { await navigator.clipboard.writeText(copyOwnerList(ds.tcopy)); toast('הרשימה הועתקה — אפשר להדביק בוואטסאפ או במייל'); } catch (err) { toast('ההעתקה נחסמה בדפדפן'); } return; }
@@ -1387,6 +1410,8 @@ document.addEventListener('click', async e => {
     case 'tmsave': { const ms = S.teamDraft.filter(m => m.name.trim()).map(m => ({ id: m.id, name: m.name.trim(), role: (m.role || '').trim(), active: m.active !== false })); S.team = { members: ms, updatedAt: new Date().toISOString() }; S.teamDraft = null; S.modal = 0; render(); const ok = await dbWrite('settings/team', S.team); toast(ok ? 'רשימת הצוות נשמרה לכולם' : 'רשימת הצוות נשמרה בדפדפן זה'); break; }
     case 'tnew': S.ui.tnew = 1; render(); document.querySelector('.tnewp select')?.focus(); break;
     case 'tnewx': S.ui.tnew = 0; render(); break;
+    case 'tdeldone': { const x = S.tasks[S.tdelId]; S.modal = 0; S.tdelId = null; render(); if (x) saveTask({ ...x, done: true, doneAt: new Date().toISOString() }); break; }
+    case 'tdelok': { const id = S.tdelId; S.modal = 0; S.tdelId = null; render(); delTask(id); break; }
     case 'tundo': if (S.undoTask) { saveTask(S.undoTask); S.undoTask = null; } break;
     case 'tfromupd': { syncHl(); const n = tasksFromUpdate(+ds.i); toast(n ? `נוצרו ${n} משימות מהעדכון` : 'לא נמצאו שורות שמסתיימות בשם עובד (או שהמשימות כבר קיימות)'); break; }
     case 'pgo': S.ui.ptab = S.ui.ptab || 'overview'; S.ui.dq = ''; S.ui.dyear = ''; go('project', ds.p); break;
