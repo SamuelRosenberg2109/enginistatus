@@ -1109,7 +1109,7 @@ function taskRow(t, o = {}) {
   return `<li class="tk st-${st}" data-tid="${t.id}">
     <label class="tchk"><input type="checkbox" data-tdone="${t.id}" ${t.done ? 'checked' : ''} aria-label="סמן כהושלמה"></label>
     <div class="tbody"><textarea class="ttext" data-tf="text" data-tid="${t.id}" rows="${Math.max(1, Math.ceil((t.text || '').length / 55))}" aria-label="תיאור המשימה">${esc(t.text)}</textarea>
-      <div class="tmeta">${o.proj ? `<a href="#" data-proj="${esc(t.project)}" class="small">${esc(t.project)}</a>` : ''}
+      <div class="tmeta">${o.proj ? (PROJ.has(t.project) ? `<a href="#" data-proj="${esc(t.project)}" class="small">${esc(t.project)}</a>` : `<span class="small muted">${esc(t.project)}</span>`) : ''}
         ${ownerSel(t, `data-tf="owner" data-tid="${t.id}"`)}
         <span class="due"><input data-tf="due" data-tid="${t.id}" value="${t.due ? dmy(t.due) : ''}" placeholder="יעד dd/mm" inputmode="numeric" aria-label="תאריך יעד"></span>
         ${st === 'late' || st === 'soon' ? `<span class="pill ${st === 'late' ? 'bad' : 'warn'}">${DUE_TXT[st]}${t.due ? ' · ' + (st === 'late' ? `${Math.round(days(t.due, TODAY()))} ימים` : `${wday(t.due)}`) : ''}</span>` : ''}
